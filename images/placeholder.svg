@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300">
+  <rect width="400" height="300" fill="#ece4d4"/>
+  <g fill="none" stroke="#7d8f6a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="168" y="92" width="64" height="20" rx="4" fill="#b5764f" stroke="#b5764f"/>
+    <path d="M160 118 h80 v86 a14 14 0 0 1 -14 14 h-52 a14 14 0 0 1 -14 -14 z" fill="#fbf8f2"/>
+    <path d="M178 160 h44 M178 174 h30"/>
+    <path d="M250 214 c10 -30 30 -40 46 -44 c-4 18 -18 36 -46 44 z" fill="#7d8f6a" opacity=".5"/>
+    <path d="M150 214 c-10 -26 -26 -34 -40 -36 c4 16 16 30 40 36 z" fill="#7d8f6a" opacity=".5"/>
+  </g>
+  <text x="200" y="258" text-anchor="middle" font-family="Georgia, serif" font-size="16" fill="#6e665c">Photo coming soon</text>
+</svg>

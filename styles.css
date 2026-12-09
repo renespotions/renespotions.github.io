@@ -1,0 +1,103 @@
+:root {
+  --cream: #f6f1e7;
+  --paper: #fbf8f2;
+  --sage: #7d8f6a;
+  --forest: #3e4a35;
+  --clay: #b5764f;
+  --ink: #2f2a24;
+  --muted: #6e665c;
+  --line: #e2d9c8;
+  --serif: "Cormorant Garamond", Georgia, serif;
+  --sans: "Nunito Sans", system-ui, sans-serif;
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0;
+  font-family: var(--sans);
+  color: var(--ink);
+  background: var(--cream);
+  line-height: 1.6;
+}
+img { max-width: 100%; display: block; }
+a { color: var(--forest); }
+
+h1, h2, h3 { font-family: var(--serif); font-weight: 600; color: var(--forest); line-height: 1.15; }
+h2 { font-size: clamp(2rem, 4vw, 2.6rem); text-align: center; margin: 0 0 1.5rem; }
+
+/* Header */
+.site-header {
+  position: sticky; top: 0; z-index: 10;
+  display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: .5rem;
+  padding: 1rem clamp(1rem, 5vw, 3rem);
+  background: rgba(246, 241, 231, .92);
+  backdrop-filter: blur(6px);
+  border-bottom: 1px solid var(--line);
+}
+.brand { font-family: var(--serif); font-size: 1.5rem; font-weight: 600; text-decoration: none; color: var(--forest); }
+.brand span { color: var(--clay); font-style: italic; }
+.site-header nav a { margin-left: 1.25rem; text-decoration: none; font-weight: 600; font-size: .95rem; color: var(--ink); }
+.site-header nav a:hover { color: var(--clay); }
+
+/* Hero */
+.hero {
+  text-align: center;
+  padding: clamp(4rem, 10vw, 7rem) 1.5rem;
+  background:
+    radial-gradient(circle at 15% 20%, rgba(125,143,106,.18), transparent 40%),
+    radial-gradient(circle at 85% 80%, rgba(181,118,79,.14), transparent 40%);
+}
+.eyebrow { text-transform: uppercase; letter-spacing: .2em; font-size: .8rem; color: var(--sage); font-weight: 600; margin: 0; }
+.hero h1 { font-size: clamp(2.6rem, 7vw, 4.5rem); margin: .5rem 0 1rem; }
+.hero h1 em { color: var(--clay); }
+.lead { max-width: 34rem; margin: 0 auto 2rem; color: var(--muted); font-size: 1.1rem; }
+.button {
+  display: inline-block; padding: .8rem 1.8rem; border-radius: 999px;
+  background: var(--forest); color: var(--paper); text-decoration: none; font-weight: 600;
+  transition: background .2s;
+}
+.button:hover { background: var(--sage); }
+
+/* Products */
+.products { padding: 4rem clamp(1rem, 5vw, 3rem); max-width: 1200px; margin: 0 auto; }
+.filters { display: flex; flex-wrap: wrap; justify-content: center; gap: .5rem; margin-bottom: 2rem; }
+.filters button {
+  font: inherit; font-size: .9rem; cursor: pointer;
+  padding: .4rem 1rem; border-radius: 999px;
+  border: 1px solid var(--line); background: var(--paper); color: var(--ink);
+}
+.filters button:hover { border-color: var(--sage); }
+.filters button.active { background: var(--sage); border-color: var(--sage); color: #fff; }
+
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 1.75rem; }
+.card {
+  background: var(--paper); border: 1px solid var(--line); border-radius: 14px; overflow: hidden;
+  display: flex; flex-direction: column;
+  transition: transform .2s, box-shadow .2s;
+}
+.card:hover { transform: translateY(-3px); box-shadow: 0 10px 24px rgba(62,74,53,.1); }
+.card-img { aspect-ratio: 4 / 3; background: #ece4d4; }
+.card-img img { width: 100%; height: 100%; object-fit: cover; }
+.card-body { padding: 1.25rem 1.4rem 1.5rem; }
+.card-body h3 { font-size: 1.5rem; margin: .15rem 0 .5rem; }
+.card-body p { margin: 0 0 .75rem; color: var(--muted); }
+.tag { text-transform: uppercase; letter-spacing: .12em; font-size: .72rem; font-weight: 600; color: var(--clay) !important; margin: 0 !important; }
+.ingredients { font-size: .88rem; border-top: 1px dashed var(--line); padding-top: .75rem; margin-bottom: 0 !important; }
+.ingredients strong { color: var(--forest); }
+
+/* About & contact */
+.about { background: var(--forest); color: var(--paper); padding: 4.5rem 1.5rem; }
+.about h2 { color: var(--paper); }
+.about-text { max-width: 40rem; margin: 0 auto; font-size: 1.08rem; }
+.contact { text-align: center; padding: 4.5rem 1.5rem; }
+.contact > p { color: var(--muted); }
+.contact-list { list-style: none; padding: 0; margin: 1.5rem 0 0; }
+.contact-list li { margin: .4rem 0; }
+
+.site-footer { text-align: center; padding: 2rem 1rem; font-size: .85rem; color: var(--muted); border-top: 1px solid var(--line); }
+
+@media (max-width: 560px) {
+  .site-header { justify-content: center; }
+  .site-header nav a { margin: 0 .6rem; }
+}
