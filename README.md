@@ -21,4 +21,4 @@ If a photo is missing, a "Photo coming soon" placeholder is shown.
 1. On GitHub, open the repo, then go to **Settings → Pages**.
 2. Under "Build and deployment", set **Source** to *Deploy from a branch*, then choose **main** and **/ (root)**. Click **Save**.
 3. After a minute or two the site will be live at
-   `https://renespotionsandlotions-sketch.github.io/website/`
+   `https://renespotions.github.io/`
