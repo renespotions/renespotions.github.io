@@ -33,7 +33,7 @@
   }
 
   const categories = ["All", ...new Set(PRODUCTS.map((p) => p.category).filter(Boolean))];
-  if (categories.length > 2) {
+  if (PRODUCTS.length > 3 && categories.length > 2) {
     filters.innerHTML = categories
       .map((c, i) => `<button type="button" class="${i === 0 ? "active" : ""}" data-cat="${escapeHTML(c)}">${escapeHTML(c)}</button>`)
       .join("");
@@ -45,6 +45,7 @@
     });
   }
 
+  if (PRODUCTS.length <= 3) grid.classList.add("few");
   render("All");
   document.getElementById("year").textContent = new Date().getFullYear();
 })();
