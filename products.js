@@ -14,18 +14,21 @@
 
 const PRODUCTS = [
   {
-    name: "Body Lotion",
-    category: "Lotions",
-    image: "images/lotion.jpg",
+    name: "Facial Moisturizer",
+    category: "Calendula Rose & Vitamin E",
+    image: "images/facial-moisturizer.jpg",
     description:
-      "A light, fast-absorbing lotion that leaves skin soft and moisturized without feeling greasy.",
-    ingredients: "Add ingredients here",
+      "A gentle, nourishing cream for face and body. Soothing calendula and fragrant rose water leave skin soft, calm and hydrated.",
+    ingredients:
+      "Organic rose water, calendula flower–infused organic extra virgin olive oil, emulsifying wax, vitamin E, preservative (for freshness)",
   },
   {
-    name: "Lip Balms",
-    category: "Lip Balms",
-    image: "images/lip-balm.jpg",
-    description: "Smooth, nourishing lip balms that keep lips soft all day.",
-    ingredients: "Add ingredients here",
+    name: "Lip Moisturizer",
+    category: "Aloe & Mango Butter",
+    image: "images/lip-moisturizer.jpg",
+    description:
+      "A rich, silky balm that keeps lips soft and protected all day, made with aloe and a blend of nourishing plant oils and butters.",
+    ingredients:
+      "Aloe vera gel infused in low-heat-cooked grape seed oil, avocado oil, white beeswax, organic mango butter, carrot seed oil, vitamin E oil",
   },
 ];
