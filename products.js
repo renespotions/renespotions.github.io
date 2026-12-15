@@ -32,6 +32,24 @@ const PRODUCTS = [
       "Freshly harvested aloe vera gel, sunflower seed oil, vegetable glycerin, raw unpasteurized manuka honey, organic lemon peel extract, organic vitamin E oil, emulsifying wax, preservative (for freshness)",
   },
   {
+    name: "Tallow Moisturizing Balm with Sunscreen",
+    category: "Sun Care",
+    image: "images/tallow-balm.jpg",
+    description:
+      "A rich, deeply nourishing balm made with grass-fed beef tallow and virgin coconut oil, with non-nano zinc oxide for everyday sun protection (estimated SPF 30).",
+    ingredients:
+      "Grass-fed beef tallow, virgin coconut oil, non-nano zinc oxide, carrot seed oil, red raspberry seed oil, beeswax, vitamin E oil",
+  },
+  {
+    name: "Aloe Mint After Sun Lotion",
+    category: "Sun Care",
+    image: "images/aloe-mint-after-sun.jpg",
+    description:
+      "A cool, soothing lotion for sun-kissed skin, made with fresh aloe from our garden and refreshing spearmint. Comes in a refillable airless pump bottle.",
+    ingredients:
+      "Distilled water, fresh homegrown aloe vera gel, sunflower seed oil infused with spearmint, emulsifying wax, spearmint essential oil, preservative (for freshness)",
+  },
+  {
     name: "Lip Moisturizer",
     category: "Lips",
     image: "images/lip-moisturizer.jpg",
