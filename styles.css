@@ -96,6 +96,16 @@ h2 { font-size: clamp(2rem, 4vw, 2.6rem); text-align: center; margin: 0 0 1.5rem
 .about-text { max-width: 40rem; margin: 0 auto; font-size: 1.08rem; }
 .contact { text-align: center; padding: 4.5rem 1.5rem; }
 .contact > p { color: var(--muted); }
+.order-intro { max-width: 36rem; margin: 0 auto 2rem; font-size: 1.08rem; color: var(--ink) !important; }
+.order-steps { list-style: none; counter-reset: step; padding: 0; margin: 0 auto 2rem; max-width: 46rem;
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; text-align: left; }
+.order-steps li { counter-increment: step; background: var(--paper); border: 1px solid var(--line); border-radius: 12px; padding: 1.1rem 1.2rem; color: var(--muted); font-size: .95rem; }
+.order-steps li::before { content: counter(step); display: inline-grid; place-items: center; width: 1.8rem; height: 1.8rem; border-radius: 50%;
+  background: var(--sage); color: #fff; font-weight: 600; margin-bottom: .5rem; }
+.order-steps strong { display: block; color: var(--forest); }
+.order-note { max-width: 36rem; margin: 0 auto 1.75rem; font-size: .92rem; font-style: italic; }
+.contact-email { margin: .75rem 0 0; font-size: .9rem; }
+.order-questions { margin-top: 1.5rem; font-size: .92rem; }
 .contact-list { list-style: none; padding: 0; margin: 1.5rem 0 0; }
 .contact-list li { margin: .4rem 0; }
 
