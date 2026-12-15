@@ -20,14 +20,14 @@ const PRODUCTS = [
     description:
       "A gentle, nourishing cream for face and body. Soothing calendula and fragrant rose water leave skin soft, calm and hydrated.",
     ingredients:
-      "Organic rose water, organic extra virgin olive oil infused with calendula flowers, emulsifying wax, vitamin E oil, preservative (for freshness)",
+      "Organic rose water, organic extra virgin olive oil infused with calendula flowers, emulsifying wax, organic vitamin E oil, preservative (for freshness)",
   },
   {
     name: "Lemon Aloe Honey Facial Moisturizer",
     category: "Face & Body",
     image: "images/lemon-aloe-honey-moisturizer.jpg",
     description:
-      "A bright, refreshing cream made with freshly harvested aloe from our own plants, raw manuka honey and a touch of lemon to leave skin soft, smooth and glowing.",
+      "A bright, refreshing cream made with freshly harvested aloe vera from our own plants, raw manuka honey and a touch of organic lemon to leave skin soft, smooth and glowing.",
     ingredients:
       "Freshly harvested aloe vera gel, sunflower seed oil, vegetable glycerin, raw unpasteurized manuka honey, organic lemon peel extract, organic vitamin E oil, emulsifying wax, preservative (for freshness)",
   },
@@ -36,9 +36,9 @@ const PRODUCTS = [
     category: "Sun Care",
     image: "images/tallow-balm.jpg",
     description:
-      "A rich, deeply nourishing balm made with grass-fed beef tallow and virgin coconut oil, with non-nano zinc oxide for everyday sun protection (estimated SPF 30).",
+      "A rich, deeply nourishing balm made with grass-fed beef tallow and organic virgin coconut oil, with non-nano zinc oxide for everyday sun protection (estimated SPF 30).",
     ingredients:
-      "Grass-fed beef tallow, virgin coconut oil, non-nano zinc oxide, carrot seed oil, red raspberry seed oil, beeswax, vitamin E oil",
+      "Grass-fed beef tallow, organic virgin coconut oil, non-nano zinc oxide, carrot seed oil, organic red raspberry seed oil, beeswax, organic vitamin E oil",
   },
   {
     name: "Aloe Mint After Sun Lotion",
@@ -47,7 +47,7 @@ const PRODUCTS = [
     description:
       "A cool, soothing lotion for sun-kissed skin, made with fresh aloe from our garden and refreshing spearmint. Comes in a refillable airless pump bottle.",
     ingredients:
-      "Distilled water, fresh homegrown aloe vera gel, sunflower seed oil infused with spearmint, emulsifying wax, spearmint essential oil, preservative (for freshness)",
+      "Distilled water, fresh homegrown aloe vera gel, sunflower seed oil infused with spearmint, emulsifying wax, peppermint essential oil, preservative (for freshness)",
   },
   {
     name: "Lip Moisturizer",
@@ -56,6 +56,6 @@ const PRODUCTS = [
     description:
       "A rich, silky balm that keeps lips soft and protected all day, made with aloe and a blend of nourishing plant oils and butters.",
     ingredients:
-      "Aloe vera gel infused in low-heat cooked grape seed oil, avocado oil, white beeswax, organic mango butter, carrot seed oil, vitamin E oil",
+      "Aloe vera gel infused in low-heat cooked grape seed oil, avocado oil, white beeswax, organic mango butter, carrot seed oil, organic vitamin E oil",
   },
 ];
