@@ -56,6 +56,6 @@ const PRODUCTS = [
     description:
       "A rich, silky balm that keeps lips soft and protected all day, made with aloe and a blend of nourishing plant oils and butters.",
     ingredients:
-      "Aloe vera gel infused in low-heat cooked grape seed oil, avocado oil, white beeswax, organic mango butter, carrot seed oil, organic vitamin E oil",
+      "Organic aloe vera gel infused in low-heat cooked organic grape seed oil, organic avocado oil, organic white beeswax, organic mango butter, carrot seed oil, organic vitamin E oil",
   },
 ];
