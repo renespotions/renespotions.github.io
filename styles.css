@@ -39,7 +39,7 @@ h2 { font-size: clamp(2rem, 4vw, 2.6rem); text-align: center; margin: 0 0 1.5rem
 .brand { display: inline-flex; align-items: center; gap: .6rem; }
 .brand-logo { width: 40px; height: 40px; border-radius: 50%; }
 .hero-logo { width: clamp(150px, 22vw, 210px); margin: 0 auto 1.25rem; border-radius: 50%; box-shadow: 0 6px 20px rgba(62,74,53,.12); }
-.grid.few { grid-template-columns: repeat(auto-fit, minmax(260px, 360px)); justify-content: center; }
+.grid.few { grid-template-columns: repeat(auto-fit, minmax(260px, 330px)); justify-content: center; }
 .brand span { color: var(--clay); font-style: italic; }
 .site-header nav a { margin-left: 1.25rem; text-decoration: none; font-weight: 600; font-size: .95rem; color: var(--ink); }
 .site-header nav a:hover { color: var(--clay); }
