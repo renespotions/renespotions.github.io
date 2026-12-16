@@ -139,47 +139,90 @@ html:lang(zh-Hant) .brand { font-family: var(--serif); }
 html:lang(zh-Hant) .eyebrow, html:lang(zh-Hant) .tag { letter-spacing: .15em; }
 html:lang(zh-Hant) em, html:lang(zh-Hant) .order-note { font-style: normal; }
 
-/* Garden animation (hero) */
-.hero { position: relative; overflow: hidden; isolation: isolate; }
-.hero > :not(.garden) { position: relative; z-index: 1; }
+/* ---------- Garden animation ----------
+   Plants sway as whole <svg> elements (HTML-level transforms, reliable on iPhone Safari).
+   Each section's plants start when the section scrolls into view (script.js adds .in-view). */
+.hero, .products, .about, .contact { position: relative; isolation: isolate; }
+.hero > :not(.garden), .products > :not(.garden), .about > :not(.garden), .contact > :not(.garden) { position: relative; z-index: 1; }
+.hero, .about, .contact { overflow: hidden; }
 .garden { position: absolute; inset: 0; pointer-events: none; z-index: 0; }
-.sprig { position: absolute; bottom: -6px; height: clamp(190px, 34vw, 330px); width: auto; }
-.sprig-left { left: clamp(-10px, 3vw, 60px); }
-.sprig-right { right: clamp(-20px, 3vw, 60px); }
-.sway { transform-box: view-box; transform-origin: 50% 100%; animation: sway 9s ease-in-out infinite; }
-.sway-alt { animation-duration: 11s; animation-delay: -3s; }
-@keyframes sway { 0%, 100% { transform: rotate(-1.6deg); } 50% { transform: rotate(1.6deg); } }
+.garden:not(.in-view) *, .garden:not(.in-view) { animation-play-state: paused !important; }
 
-.stem { fill: none; stroke: #3e4a35; stroke-width: 1.6; stroke-linecap: round; opacity: .55;
-  stroke-dasharray: 400; stroke-dashoffset: 400; animation: draw 2.4s ease-out .2s forwards; }
-.leaf { fill: rgba(125,143,106,.28); stroke: #3e4a35; stroke-width: 1.1; stroke-opacity: .5;
-  transform-box: fill-box; transform-origin: 0% 100%; opacity: 0; transform: scale(.4);
-  animation: unfurl 1.2s cubic-bezier(.2,.7,.3,1) var(--d) forwards; }
-.blade { fill: rgba(125,143,106,.24); stroke: #3e4a35; stroke-width: 1.1; stroke-opacity: .45;
-  transform-box: view-box; transform-origin: 110px 300px; opacity: 0; transform: scaleY(.2) rotate(var(--r));
-  animation: rise 1.6s cubic-bezier(.2,.7,.3,1) var(--d) forwards; }
+.plant { position: absolute; width: auto; overflow: visible; }
+.sway-bottom { transform-origin: 50% 100%; -webkit-animation: sway 9s ease-in-out infinite; animation: sway 9s ease-in-out infinite; }
+.sway-top { transform-origin: 100% 0%; -webkit-animation: sway-hang 8s ease-in-out infinite; animation: sway-hang 8s ease-in-out infinite; }
+.p-aloe, .p-rose, .p-mint { animation-duration: 11s; animation-delay: -3s; }
+.p-lavender, .p-calendula { animation-duration: 7.5s; animation-delay: -2s; }
+@-webkit-keyframes sway { 0%, 100% { -webkit-transform: rotate(-1.8deg); } 50% { -webkit-transform: rotate(1.8deg); } }
+@keyframes sway { 0%, 100% { transform: rotate(-1.8deg); } 50% { transform: rotate(1.8deg); } }
+@-webkit-keyframes sway-hang { 0%, 100% { -webkit-transform: rotate(-1.2deg); } 50% { -webkit-transform: rotate(1.6deg); } }
+@keyframes sway-hang { 0%, 100% { transform: rotate(-1.2deg); } 50% { transform: rotate(1.6deg); } }
+
+/* placement */
+.p-vine { left: clamp(-10px, 3vw, 60px); bottom: -6px; height: clamp(190px, 34vw, 330px); }
+.p-aloe { right: clamp(-20px, 3vw, 60px); bottom: -6px; height: clamp(190px, 34vw, 330px); }
+.p-lavender { left: 0; top: 8px; height: clamp(130px, 17vw, 210px); }
+.p-rose { right: 0; top: 8px; height: clamp(130px, 17vw, 210px); }
+.p-lemon { right: clamp(0px, 2vw, 40px); top: 0; height: clamp(170px, 24vw, 300px); }
+.sway-top.p-lemon { transform-origin: 85% 0%; }
+.p-calendula { left: clamp(-10px, 2vw, 40px); bottom: -6px; height: clamp(170px, 26vw, 290px); }
+.p-mint { right: clamp(-10px, 2vw, 40px); bottom: -6px; height: clamp(170px, 26vw, 290px); }
+
+/* line-art style */
+.stem { fill: none; stroke: #3e4a35; stroke-width: 1.6; stroke-linecap: round; stroke-opacity: .55;
+  stroke-dasharray: 600; stroke-dashoffset: 600; animation: draw 2.4s ease-out .2s forwards; }
+.leaf, .blade { fill: rgba(125,143,106,.26); stroke: #3e4a35; stroke-width: 1.1; stroke-opacity: .5; }
+.bud { fill: rgba(150,130,190,.42); stroke: #6d5a8f; stroke-width: .7; stroke-opacity: .45; }
+.petal { fill: rgba(220,140,150,.3); stroke: #a8546a; stroke-width: 1.1; stroke-opacity: .55; }
+.petal-line { fill: none; stroke: #a8546a; stroke-width: 1; stroke-opacity: .5; stroke-linecap: round; }
+.flower ellipse { fill: rgba(232,160,50,.38); stroke: #b5764f; stroke-width: .8; stroke-opacity: .55; }
+.flower .center { fill: rgba(181,118,79,.6); }
+.fruit { fill: rgba(247,214,70,.85); stroke: #f6f1e7; stroke-width: 1; stroke-opacity: .7; }
+.garden-about .stem { stroke: #f6f1e7; stroke-opacity: .5; }
+.garden-about .leaf { fill: rgba(246,241,231,.12); stroke: #f6f1e7; stroke-opacity: .45; }
+
+/* entrance: fade + grow (no CSS variables inside keyframes, for Safari) */
+.leaf, .blade, .bud, .fruit, .flower, .bloom { opacity: 0; transform-box: fill-box; transform-origin: 50% 50%;
+  animation: grow 1.3s cubic-bezier(.2,.7,.3,1) forwards; }
+.blade { transform-origin: 50% 100%; animation-name: rise; animation-duration: 1.6s; }
 @keyframes draw { to { stroke-dashoffset: 0; } }
-@keyframes unfurl { to { opacity: 1; transform: scale(1); } }
-@keyframes rise { to { opacity: 1; transform: scaleY(1) rotate(var(--r)); } }
+@keyframes grow { from { opacity: 0; transform: scale(.3); } to { opacity: 1; transform: scale(1); } }
+@keyframes rise { from { opacity: 0; transform: scaleY(.2); } to { opacity: 1; transform: scaleY(1); } }
 
-.drift { position: absolute; top: -30px; width: var(--size); height: var(--size); opacity: 0;
-  animation: fall var(--dur) linear var(--delay) infinite; }
-.drift svg { width: 100%; height: 100%; display: block; animation: flutter 4s ease-in-out infinite alternate; }
-@keyframes fall {
-  0% { transform: translate(0, 0); opacity: 0; }
-  10% { opacity: .55; }
-  85% { opacity: .45; }
-  100% { transform: translate(-60px, 720px); opacity: 0; }
-}
+/* drifting leaves & petals (hero) */
+.drift { position: absolute; top: -30px; opacity: 0; -webkit-animation: fall 20s linear infinite; animation: fall 20s linear infinite; }
+.drift svg { width: 100%; height: 100%; display: block; -webkit-animation: flutter 4s ease-in-out infinite alternate; animation: flutter 4s ease-in-out infinite alternate; }
+@-webkit-keyframes fall { 0% { -webkit-transform: translate(0,0); opacity: 0; } 10% { opacity: .55; } 85% { opacity: .45; } 100% { -webkit-transform: translate(-60px,720px); opacity: 0; } }
+@keyframes fall { 0% { transform: translate(0,0); opacity: 0; } 10% { opacity: .55; } 85% { opacity: .45; } 100% { transform: translate(-60px,720px); opacity: 0; } }
+@-webkit-keyframes flutter { from { -webkit-transform: translateX(-14px) rotate(-25deg); } to { -webkit-transform: translateX(14px) rotate(35deg); } }
 @keyframes flutter { from { transform: translateX(-14px) rotate(-25deg); } to { transform: translateX(14px) rotate(35deg); } }
 
+/* bees: route moves right for the first half, left for the second; .bee-flip turns the bee to face its direction */
+.bee { position: absolute; display: block; z-index: 2; -webkit-animation: bee-a 18s ease-in-out infinite; animation: bee-a 18s ease-in-out infinite; }
+.bee-b { -webkit-animation-name: bee-b; animation-name: bee-b; }
+.bee-flip, .bee-bob { display: block; }
+.bee-flip { -webkit-animation: bee-flip 18s steps(1, end) infinite; animation: bee-flip 18s steps(1, end) infinite; }
+.bee-bob { -webkit-animation: bee-bob 1.3s ease-in-out infinite alternate; animation: bee-bob 1.3s ease-in-out infinite alternate; }
+.bee svg { width: 100%; height: auto; display: block; overflow: visible; }
+.bee .wing { fill: #ffffff; stroke: #3e4a35; stroke-width: .6; }
+@-webkit-keyframes bee-a { 0%,100% { -webkit-transform: translate(0,0); } 12% { -webkit-transform: translate(70px,-50px); } 25% { -webkit-transform: translate(150px,-20px); } 37% { -webkit-transform: translate(210px,-70px); } 50% { -webkit-transform: translate(260px,-30px); } 62% { -webkit-transform: translate(190px,20px); } 75% { -webkit-transform: translate(120px,-10px); } 88% { -webkit-transform: translate(50px,25px); } }
+@keyframes bee-a { 0%,100% { transform: translate(0,0); } 12% { transform: translate(70px,-50px); } 25% { transform: translate(150px,-20px); } 37% { transform: translate(210px,-70px); } 50% { transform: translate(260px,-30px); } 62% { transform: translate(190px,20px); } 75% { transform: translate(120px,-10px); } 88% { transform: translate(50px,25px); } }
+@-webkit-keyframes bee-b { 0%,100% { -webkit-transform: translate(0,0); } 15% { -webkit-transform: translate(60px,40px); } 30% { -webkit-transform: translate(140px,10px); } 50% { -webkit-transform: translate(200px,50px); } 68% { -webkit-transform: translate(130px,80px); } 85% { -webkit-transform: translate(50px,30px); } }
+@keyframes bee-b { 0%,100% { transform: translate(0,0); } 15% { transform: translate(60px,40px); } 30% { transform: translate(140px,10px); } 50% { transform: translate(200px,50px); } 68% { transform: translate(130px,80px); } 85% { transform: translate(50px,30px); } }
+@-webkit-keyframes bee-flip { 0% { -webkit-transform: scaleX(1); } 50% { -webkit-transform: scaleX(-1); } 100% { -webkit-transform: scaleX(-1); } }
+@keyframes bee-flip { 0% { transform: scaleX(1); } 50% { transform: scaleX(-1); } 100% { transform: scaleX(-1); } }
+@-webkit-keyframes bee-bob { from { -webkit-transform: translateY(-3px) rotate(-4deg); } to { -webkit-transform: translateY(3px) rotate(4deg); } }
+@keyframes bee-bob { from { transform: translateY(-3px) rotate(-4deg); } to { transform: translateY(3px) rotate(4deg); } }
+
 @media (max-width: 700px) {
-  .sprig { opacity: .6; }
+  .plant { opacity: .6; }
+  .p-lavender, .p-rose { height: 110px; }
   .drift:nth-of-type(even) { display: none; }
+  .bee { transform: scale(.85); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .garden *, .garden *::before { animation: none !important; }
+  .garden, .garden * { animation: none !important; }
   .stem { stroke-dashoffset: 0; }
-  .leaf, .blade { opacity: 1; transform: none; }
-  .drift { display: none; }
+  .leaf, .blade, .bud, .fruit, .flower, .bloom { opacity: 1; transform: none; }
+  .drift, .bee { display: none; }
 }

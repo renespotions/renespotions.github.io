@@ -99,4 +99,15 @@
   if (PRODUCTS.length <= 3) grid.classList.add("few");
   document.getElementById("year").textContent = new Date().getFullYear();
   applyLang(start === "zh" ? "zh" : "en");
+
+  // Start each section's garden animation when it scrolls into view.
+  const gardens = document.querySelectorAll(".garden");
+  if ("IntersectionObserver" in window) {
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach((en) => { if (en.isIntersecting) { en.target.classList.add("in-view"); io.unobserve(en.target); } });
+    }, { threshold: 0.15 });
+    gardens.forEach((g) => io.observe(g));
+  } else {
+    gardens.forEach((g) => g.classList.add("in-view"));
+  }
 })();
