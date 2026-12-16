@@ -1,4 +1,4 @@
-// Optional relaxing garden sounds: wind chimes and the occasional distant bird.
+// Optional relaxing garden sounds: wind chimes and random bird calls.
 // Everything is generated in the browser (no audio files). Off until the visitor taps the speaker.
 // To remove the feature entirely, delete the <script src="ambience.js"> line in index.html.
 (function () {
@@ -61,23 +61,50 @@
     later(chimes, rand(3, 8));
   }
 
-  // A distant bird: a few quick soft chirps.
+  // Birds: a few different calls, from random directions, at random times.
+  function note(out, t, f0, f1, d, vol) {
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = "sine";
+    o.frequency.setValueAtTime(f0, t);
+    o.frequency.exponentialRampToValueAtTime(f1, t + d);
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(vol, t + Math.min(0.012, d / 3));
+    g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+    o.connect(g); g.connect(out); o.start(t); o.stop(t + d + 0.05);
+    return t + d;
+  }
+  const CALLS = [
+    function chirps(out, t, v) {             // quick rising chirps
+      const base = rand(2600, 3600), n = Math.floor(rand(2, 5));
+      for (let i = 0; i < n; i++) t = note(out, t, base, base * rand(1.15, 1.4), rand(0.06, 0.11), v) + rand(0.05, 0.14);
+    },
+    function tweetTweet(out, t, v) {         // two-note "tee-dee", repeated
+      const hi = rand(3000, 3800), lo = hi * rand(0.7, 0.8), reps = Math.floor(rand(1, 4));
+      for (let i = 0; i < reps; i++) {
+        t = note(out, t, hi, hi * 0.97, 0.13, v) + 0.04;
+        t = note(out, t, lo, lo * 1.02, 0.17, v * 0.9) + rand(0.18, 0.3);
+      }
+    },
+    function trill(out, t, v) {              // fast fluttering trill
+      const base = rand(3800, 4600), n = Math.floor(rand(8, 15));
+      for (let i = 0; i < n; i++) t = note(out, t, base, base * 0.88, 0.035, v * 0.8) + 0.018;
+    },
+    function warble(out, t, v) {            // soft falling whistle
+      const f = rand(2200, 2900);
+      t = note(out, t, f, f * 1.25, 0.12, v);
+      note(out, t + 0.02, f * 1.3, f * 0.85, 0.35, v * 0.9);
+    },
+  ];
   function bird() {
     if (!on) return;
-    const out = panner(rand(-0.8, 0.8)), base = rand(2600, 3600), n = Math.floor(rand(2, 5));
-    let t = ctx.currentTime + 0.05;
-    for (let i = 0; i < n; i++) {
-      const o = ctx.createOscillator(), g = ctx.createGain(), d = rand(0.06, 0.12);
-      o.type = "sine";
-      o.frequency.setValueAtTime(base, t);
-      o.frequency.exponentialRampToValueAtTime(base * rand(1.15, 1.4), t + d);
-      g.gain.setValueAtTime(0, t);
-      g.gain.linearRampToValueAtTime(0.012, t + 0.01);
-      g.gain.exponentialRampToValueAtTime(0.0001, t + d);
-      o.connect(g); g.connect(out); o.start(t); o.stop(t + d + 0.05);
-      t += d + rand(0.05, 0.15);
+    const out = panner(rand(-0.85, 0.85)), vol = rand(0.008, 0.016);
+    CALLS[Math.floor(Math.random() * CALLS.length)](out, ctx.currentTime + 0.05, vol);
+    // sometimes a second bird answers from the other side
+    if (Math.random() < 0.3) {
+      const out2 = panner(rand(-0.85, 0.85));
+      CALLS[Math.floor(Math.random() * CALLS.length)](out2, ctx.currentTime + rand(1.2, 2.2), vol * 0.8);
     }
-    later(bird, rand(9, 22));
+    later(bird, rand(4, 13));
   }
 
   function start() {
@@ -86,7 +113,7 @@
     on = true; updateButton();
     master.gain.cancelScheduledValues(ctx.currentTime);
     master.gain.setTargetAtTime(1.0, ctx.currentTime, 0.8);   // gentle fade in
-    later(chimes, 0.8); later(bird, rand(4, 9));
+    later(chimes, 0.8); later(bird, rand(2, 5));
   }
   function stop() {
     on = false; updateButton();
