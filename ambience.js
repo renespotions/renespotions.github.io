@@ -1,4 +1,4 @@
-// Optional relaxing garden sounds: soft wind, wind chimes, distant birds, an occasional bee.
+// Optional relaxing garden sounds: wind chimes and the occasional distant bird.
 // Everything is generated in the browser (no audio files). Off until the visitor taps the speaker.
 // To remove the feature entirely, delete the <script src="ambience.js"> line in index.html.
 (function () {
@@ -25,7 +25,7 @@
     btn.classList.toggle("on", on);
   }
 
-  let ctx, master, windGain, windFilter, beeGain, beeOscs = [];
+  let ctx, master;
   const timers = [];
   const rand = (a, b) => a + Math.random() * (b - a);
   function later(fn, sec) { timers.push(setTimeout(fn, sec * 1000)); }
@@ -39,29 +39,6 @@
     ctx = new AC();
     master = ctx.createGain(); master.gain.value = 0; master.connect(ctx.destination);
 
-    // Wind: looping soft noise through a moving band-pass filter.
-    const len = ctx.sampleRate * 4, buf = ctx.createBuffer(1, len, ctx.sampleRate), data = buf.getChannelData(0);
-    let last = 0;
-    for (let i = 0; i < len; i++) { last = (last + 0.02 * (Math.random() * 2 - 1)) / 1.02; data[i] = last * 3.5; } // brown-ish noise
-    const noise = ctx.createBufferSource(); noise.buffer = buf; noise.loop = true;
-    windFilter = ctx.createBiquadFilter(); windFilter.type = "bandpass"; windFilter.frequency.value = 500; windFilter.Q.value = 0.6;
-    windGain = ctx.createGain(); windGain.gain.value = 0.25;
-    noise.connect(windFilter); windFilter.connect(windGain); windGain.connect(master); noise.start();
-
-    // Bee: two detuned saw waves with a wing flutter, normally silent.
-    beeGain = ctx.createGain(); beeGain.gain.value = 0;
-    const lp = ctx.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 900;
-    lp.connect(beeGain); beeGain.connect(panner(rand(-0.6, 0.6)));
-    [196, 201.5].forEach((f) => { const o = ctx.createOscillator(); o.type = "sawtooth"; o.frequency.value = f; o.connect(lp); o.start(); beeOscs.push(o); });
-  }
-
-  // Wind gusts rise and fall slowly.
-  function gust() {
-    if (!on) return;
-    const t = ctx.currentTime, d = rand(4, 9);
-    windGain.gain.setTargetAtTime(rand(0.3, 0.75), t, d * 0.35);
-    windFilter.frequency.setTargetAtTime(rand(320, 900), t, d * 0.4);
-    later(gust, d);
   }
 
   // Wind chimes: soft bell tones from a pentatonic scale, slightly inharmonic, long decay.
@@ -103,23 +80,13 @@
     later(bird, rand(9, 22));
   }
 
-  // An occasional light bee passing by.
-  function bee() {
-    if (!on) return;
-    const t = ctx.currentTime, d = rand(2.5, 4), bend = rand(-15, 15);
-    beeGain.gain.setTargetAtTime(rand(0.006, 0.012), t, d * 0.25);
-    beeGain.gain.setTargetAtTime(0, t + d * 0.6, d * 0.2);
-    beeOscs.forEach((o, i) => o.frequency.setTargetAtTime((i ? 201.5 : 196) + bend, t, d * 0.4));
-    later(bee, rand(14, 30));
-  }
-
   function start() {
     if (!ctx) build();
     ctx.resume();
     on = true; updateButton();
     master.gain.cancelScheduledValues(ctx.currentTime);
     master.gain.setTargetAtTime(1.0, ctx.currentTime, 0.8);   // gentle fade in
-    gust(); later(chimes, 1.5); later(bird, rand(4, 9)); later(bee, rand(6, 12));
+    later(chimes, 0.8); later(bird, rand(4, 9));
   }
   function stop() {
     on = false; updateButton();
@@ -138,7 +105,7 @@
   document.addEventListener("visibilitychange", () => {
     if (!ctx) return;
     if (document.hidden) { timers.forEach(clearTimeout); timers.length = 0; ctx.suspend(); }
-    else if (on) { ctx.resume(); gust(); later(chimes, 1); later(bird, 5); later(bee, 10); }
+    else if (on) { ctx.resume(); later(chimes, 1); later(bird, 5); }
   });
   new MutationObserver(updateButton).observe(document.documentElement, { attributes: true, attributeFilter: ["lang"] });
   updateButton();
