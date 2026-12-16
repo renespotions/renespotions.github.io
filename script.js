@@ -5,7 +5,6 @@
 (function () {
   const grid = document.getElementById("grid");
   const filters = document.getElementById("filters");
-  const gate = document.getElementById("langGate");
   const PLACEHOLDER = "images/placeholder.svg";
   const EMAIL = "renes.potions.and.lotions@gmail.com";
   let lang = "en";
@@ -91,28 +90,13 @@
     applyLang(next);
   });
 
-  gate.addEventListener("click", (e) => {
-    const btn = e.target.closest(".lang-choice");
-    if (!btn) return;
-    saveLang(btn.dataset.lang);
-    applyLang(btn.dataset.lang);
-    gate.hidden = true;
-    document.body.style.overflow = "";
-  });
-
-  // Pick the starting language: ?lang=zh or ?lang=en in the link wins,
-  // then a choice saved on an earlier visit; otherwise ask.
+  // Start in English unless the link says ?lang=zh / ?lang=en
+  // or the visitor picked a language on an earlier visit.
   let start = new URLSearchParams(location.search).get("lang");
   if (start !== "zh" && start !== "en") {
     try { start = localStorage.getItem("lang"); } catch (e) { start = null; }
   }
   if (PRODUCTS.length <= 3) grid.classList.add("few");
   document.getElementById("year").textContent = new Date().getFullYear();
-  if (start === "zh" || start === "en") {
-    applyLang(start);
-  } else {
-    applyLang("en");
-    gate.hidden = false;
-    document.body.style.overflow = "hidden";
-  }
+  applyLang(start === "zh" ? "zh" : "en");
 })();

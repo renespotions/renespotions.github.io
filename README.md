@@ -12,7 +12,7 @@ A simple, one-page product catalog. It shows the products only; there is no orde
 | Page text in English and Chinese (headline, story, ordering) | `i18n.js` |
 
 ### English / Chinese
-The site is in English and Traditional Chinese (繁體中文). On a first visit, a pop-up asks which language to use, and the choice is remembered. The **中文 / EN** button in the header switches at any time.
+The site is in English and Traditional Chinese (繁體中文). The site opens in English. The **中文 / EN** button in the header switches language, and the choice is remembered on that visitor's device.
 
 When you change any text, change both languages:
 - products: in `products.js`, each product has `name`, `description` and so on, plus `name_zh`, `description_zh` and so on for Chinese
