@@ -245,3 +245,20 @@ html:lang(zh-Hant) em, html:lang(zh-Hant) .order-note { font-style: normal; }
   .leaf, .blade, .bud, .fruit, .flower, .bloom { opacity: 1; transform: none; }
   .drift, .bee { display: none; }
 }
+
+/* Bee sound button (buzz.js) */
+.buzz-toggle {
+  position: fixed; right: 18px; bottom: 18px; z-index: 50; width: 52px; height: 52px; border-radius: 50%;
+  border: 1px solid var(--line); background: rgba(251,248,242,.92); box-shadow: 0 6px 18px rgba(62,74,53,.18);
+  cursor: pointer; display: grid; place-items: center; padding: 0; -webkit-tap-highlight-color: transparent;
+}
+.buzz-toggle svg { width: 30px; height: auto; opacity: .55; transition: opacity .2s; }
+.buzz-toggle:hover svg, .buzz-toggle.on svg { opacity: 1; }
+.buzz-toggle::after {            /* slash = muted */
+  content: ""; position: absolute; width: 34px; height: 2px; background: #b5764f; border-radius: 2px;
+  transform: rotate(-40deg); transition: opacity .2s;
+}
+.buzz-toggle.on::after { opacity: 0; }
+.buzz-toggle.on svg { animation: buzz-wiggle .25s ease-in-out infinite alternate; }
+@keyframes buzz-wiggle { from { transform: translate(-1px, 0) rotate(-3deg); } to { transform: translate(1px, -1px) rotate(3deg); } }
+@media (prefers-reduced-motion: reduce) { .buzz-toggle.on svg { animation: none; } }
