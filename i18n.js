@@ -41,7 +41,7 @@ const I18N = {
     nav_order: "訂購方式",
     logo_alt: "Rene's Potions & Lotions 標誌",
     eyebrow: "小批量 · 純手工 · 有機成分",
-    hero_h1: "植萃呵護，<br><em>純手工製作。</em>",
+    hero_h1: "植萃呵護<br><em>純手工製作</em>",
     hero_lead: "以簡單的植物性原料小批量手工製作的保濕霜、防曬與護唇產品，其中許多原料為有機。",
     hero_button: "瀏覽產品系列",
     collection: "產品系列",
