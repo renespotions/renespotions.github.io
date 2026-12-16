@@ -8,8 +8,17 @@ A simple, one-page product catalog. It shows the products only; there is no orde
 |---|---|
 | Products (names, descriptions, ingredients, photos) | `products.js` |
 | Product photos | add them to the `images/` folder |
-| About text, contact details, headline | `index.html` (look for `PLACEHOLDER` comments) |
 | Colors and fonts | the top of `styles.css` |
+| Page text in English and Chinese (headline, story, ordering) | `i18n.js` |
+
+### English / Chinese
+The site is in English and Traditional Chinese (繁體中文). On a first visit, a pop-up asks which language to use, and the choice is remembered. The **中文 / EN** button in the header switches at any time.
+
+When you change any text, change both languages:
+- products: in `products.js`, each product has `name`, `description` and so on, plus `name_zh`, `description_zh` and so on for Chinese
+- the rest of the page: in `i18n.js`, under `en` and `zh`
+
+To share a link that opens straight in one language, add `?lang=zh` or `?lang=en`, for example `https://renespotions.github.io/?lang=zh`.
 
 ### Adding a product
 1. Upload the photo to `images/`, e.g. `images/lavender-lotion.jpg`. Landscape photos (4:3) look best.

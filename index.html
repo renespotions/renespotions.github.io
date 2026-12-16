@@ -4,11 +4,11 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Rene's Potions &amp; Lotions</title>
-  <meta name="description" content="Handmade moisturizers, sun care and lip care by Rene's Potions & Lotions.">
+  <meta name="description" id="metaDesc" content="Handmade moisturizers, sun care and lip care by Rene's Potions & Lotions.">
   <link rel="icon" href="images/logo.jpg" type="image/jpeg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Nunito+Sans:wght@400;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;600&family=Noto+Sans+TC:wght@400;600&family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Nunito+Sans:wght@400;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -16,58 +16,78 @@
   <header class="site-header">
     <a href="#top" class="brand"><img src="images/logo.jpg" alt="" class="brand-logo">Rene's Potions <span>&amp;</span> Lotions</a>
     <nav>
-      <a href="#products">Products</a>
-      <a href="#about">Our Story</a>
-      <a href="#contact">How to Order</a>
+      <a href="#products" data-i18n="nav_products">Products</a>
+      <a href="#about" data-i18n="nav_story">Our Story</a>
+      <a href="#contact" data-i18n="nav_order">How to Order</a>
+      <button type="button" class="lang-switch" id="langSwitch" data-i18n="switch_label" data-i18n-title="switch_title" title="切換至繁體中文">中文</button>
     </nav>
   </header>
 
   <main id="top">
     <section class="hero">
-      <img src="images/logo.jpg" alt="Rene's Potions &amp; Lotions logo" class="hero-logo">
-      <p class="eyebrow">Small-batch · Handmade · Organic ingredients</p>
-      <h1>Botanical care,<br><em>made by hand.</em></h1>
-      <p class="lead">Moisturizers, sun care and lip care made in small batches from simple, plant-based ingredients, many of them organic.</p>
-      <a href="#products" class="button">Browse the collection</a>
+      <img src="images/logo.jpg" alt="Rene's Potions &amp; Lotions logo" class="hero-logo" data-i18n-alt="logo_alt">
+      <p class="eyebrow" data-i18n="eyebrow">Small-batch · Handmade · Organic ingredients</p>
+      <h1 data-i18n="hero_h1">Botanical care,<br><em>made by hand.</em></h1>
+      <p class="lead" data-i18n="hero_lead">Moisturizers, sun care and lip care made in small batches from simple, plant-based ingredients, many of them organic.</p>
+      <a href="#products" class="button" data-i18n="hero_button">Browse the collection</a>
     </section>
 
     <section id="products" class="products">
-      <h2>The Collection</h2>
+      <h2 data-i18n="collection">The Collection</h2>
       <div class="filters" id="filters" aria-label="Filter products by category"></div>
       <div class="grid" id="grid"></div>
     </section>
 
     <section id="about" class="about">
       <div class="about-inner">
-      <img src="images/rene-garden.jpg" alt="Rene, founder of Rene's Potions &amp; Lotions" class="about-photo">
+      <img src="images/rene-garden.jpg" alt="Rene, founder of Rene's Potions &amp; Lotions" class="about-photo" data-i18n-alt="story_alt">
       <div class="about-text">
-        <h2>Our Story</h2>
-        <p>It all began with a single small pot of aloe vera, a gift from Rene's mom when she moved from California to her new home in Arizona. In the desert sun, that little plant grew and multiplied into a thriving aloe oasis, and it sparked a love of gardening that has only grown since.</p>
-        <p>Today her garden has grown well beyond aloe, with fragrant roses, bright calendula and sunny lemons, and many of the ingredients in her products come straight from it. With so much growing around her, she wanted to make the most of her harvest and create something gentle and nourishing to use every day. After months of research and testing, she perfected formulas that soothe the skin and keep it beautifully moisturized.</p>
-        <p>Now she's sharing them with family and friends, and she hopes you'll love them as much as she does.</p>
+        <h2 data-i18n="story_h2">Our Story</h2>
+        <p data-i18n="story_p1">It all began with a single small pot of aloe vera, a gift from Rene's mom when she moved from California to her new home in Arizona. In the desert sun, that little plant grew and multiplied into a thriving aloe oasis, and it sparked a love of gardening that has only grown since.</p>
+        <p data-i18n="story_p2">Today her garden has grown well beyond aloe, with fragrant roses, bright calendula and sunny lemons, and many of the ingredients in her products come straight from it. With so much growing around her, she wanted to make the most of her harvest and create something gentle and nourishing to use every day. After months of research and testing, she perfected formulas that soothe the skin and keep it beautifully moisturized.</p>
+        <p data-i18n="story_p3">Now she's sharing them with family and friends, and she hopes you'll love them as much as she does.</p>
       </div>
       </div>
     </section>
 
     <section id="contact" class="contact">
-      <h2>How to Order</h2>
-      <p class="order-intro">We do not offer online checkout. Every product is handcrafted in small batches, so all orders are placed by email request.</p>
+      <h2 data-i18n="order_h2">How to Order</h2>
+      <p class="order-intro" data-i18n="order_intro">We do not offer online checkout. Every product is handcrafted in small batches, so all orders are placed by email request.</p>
       <ol class="order-steps">
-        <li><strong>Send a request.</strong> Email us with the products and quantities you would like.</li>
-        <li><strong>We confirm availability.</strong> We will reply to confirm what is in stock and arrange the details with you.</li>
-        <li><strong>Enjoy.</strong> Your order is prepared by hand, just for you.</li>
+        <li data-i18n="order_step1"><strong>Send a request.</strong> Email us with the products and quantities you would like.</li>
+        <li data-i18n="order_step2"><strong>We confirm availability.</strong> We will reply to confirm what is in stock and arrange the details with you.</li>
+        <li data-i18n="order_step3"><strong>Enjoy.</strong> Your order is prepared by hand, just for you.</li>
       </ol>
-      <p class="order-note">Because each batch depends on what our garden produces and on ingredient supply, quantities are limited and some items may be temporarily unavailable. We appreciate your patience and understanding.</p>
-      <a class="button" href="mailto:renes.potions.and.lotions@gmail.com?subject=Order%20Request">Email an order request</a>
+      <p class="order-note" data-i18n="order_note">Because each batch depends on what our garden produces and on ingredient supply, quantities are limited and some items may be temporarily unavailable. We appreciate your patience and understanding.</p>
+      <a class="button" id="orderButton" data-i18n="order_button" href="mailto:renes.potions.and.lotions@gmail.com?subject=Order%20Request">Email an order request</a>
       <p class="contact-email">renes.potions.and.lotions@gmail.com</p>
-      <p class="order-questions">Questions about a product or ingredient? We are always happy to help.</p>
+      <p class="order-questions" data-i18n="order_questions">Questions about a product or ingredient? We are always happy to help.</p>
     </section>
   </main>
 
   <footer class="site-footer">
-    <p>&copy; <span id="year"></span> Rene's Potions &amp; Lotions · Handmade with care</p>
+    <p>&copy; <span id="year"></span> Rene's Potions &amp; Lotions · <span data-i18n="footer">Handmade with care</span></p>
   </footer>
 
+  <div class="lang-gate" id="langGate" hidden>
+    <div class="lang-gate-inner">
+      <img src="images/logo.jpg" alt="" class="lang-gate-logo">
+      <div class="lang-gate-choices">
+        <button type="button" class="lang-choice" data-lang="en">
+          <span class="lang-choice-hello">Welcome</span>
+          <span class="lang-choice-name">English</span>
+          <span class="lang-choice-go">Enter →</span>
+        </button>
+        <button type="button" class="lang-choice" data-lang="zh" lang="zh-Hant">
+          <span class="lang-choice-hello">歡迎光臨</span>
+          <span class="lang-choice-name">繁體中文</span>
+          <span class="lang-choice-go">進入網站 →</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script src="i18n.js"></script>
   <script src="products.js"></script>
   <script src="script.js"></script>
 </body>

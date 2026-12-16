@@ -123,3 +123,41 @@ h2 { font-size: clamp(2rem, 4vw, 2.6rem); text-align: center; margin: 0 0 1.5rem
   .site-header { justify-content: center; }
   .site-header nav a { margin: 0 .6rem; }
 }
+
+/* Language switch & chooser */
+.lang-switch {
+  margin-left: 1.25rem; font: inherit; font-size: .85rem; font-weight: 600; cursor: pointer;
+  padding: .3rem .8rem; border-radius: 999px; border: 1px solid var(--sage); background: transparent; color: var(--forest);
+}
+.lang-switch:hover { background: var(--sage); color: #fff; }
+
+.lang-gate {
+  position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; padding: 1.5rem;
+  background: rgba(47, 42, 36, .55); backdrop-filter: blur(4px);
+}
+.lang-gate[hidden] { display: none; }
+.lang-gate-inner {
+  background: var(--cream); border-radius: 22px; width: min(640px, 100%); overflow: hidden;
+  box-shadow: 0 24px 60px rgba(0,0,0,.3); text-align: center; padding-top: 1.75rem;
+}
+.lang-gate-logo { width: 120px; height: 120px; border-radius: 50%; margin: 0 auto 1.25rem; }
+.lang-gate-choices { display: grid; grid-template-columns: 1fr 1fr; border-top: 1px solid var(--line); }
+.lang-choice {
+  font: inherit; cursor: pointer; border: 0; background: transparent; color: var(--ink);
+  padding: 2rem 1rem 2.25rem; display: flex; flex-direction: column; align-items: center; gap: .35rem;
+  transition: background .2s;
+}
+.lang-choice + .lang-choice { border-left: 1px solid var(--line); }
+.lang-choice:hover, .lang-choice:focus-visible { background: var(--paper); outline: none; }
+.lang-choice-hello { font-family: var(--serif); font-size: 1.9rem; font-weight: 600; color: var(--forest); }
+.lang-choice[lang] .lang-choice-hello { font-family: "Noto Serif TC", var(--serif); }
+.lang-choice-name { color: var(--muted); }
+.lang-choice-go { margin-top: .6rem; font-weight: 600; color: var(--clay); }
+@media (max-width: 480px) { .lang-choice-hello { font-size: 1.5rem; } }
+
+/* Chinese typography */
+html:lang(zh-Hant) body { font-family: "Noto Sans TC", var(--sans); line-height: 1.8; }
+html:lang(zh-Hant) h1, html:lang(zh-Hant) h2, html:lang(zh-Hant) h3 { font-family: "Noto Serif TC", var(--serif); letter-spacing: .04em; }
+html:lang(zh-Hant) .brand { font-family: var(--serif); }
+html:lang(zh-Hant) .eyebrow, html:lang(zh-Hant) .tag { letter-spacing: .15em; }
+html:lang(zh-Hant) em, html:lang(zh-Hant) .order-note { font-style: normal; }
