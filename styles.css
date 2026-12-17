@@ -262,3 +262,7 @@ html:lang(zh-Hant) em, html:lang(zh-Hant) .order-note { font-style: normal; }
   .site-header nav { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: .35rem 1rem; }
   .site-header nav a, .lang-switch, .sound-toggle { margin: 0; }
 }
+
+/* Visit counter (visits.js) */
+.visits { margin: .35rem 0 0; font-size: .75rem; letter-spacing: .06em; color: var(--muted); opacity: .8; }
+.visits[hidden] { display: none; }
