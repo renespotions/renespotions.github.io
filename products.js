@@ -18,7 +18,7 @@ const PRODUCTS = [
   {
     name: "Calendula Rose Facial Moisturizer",
     category: "Face & Body",
-    image: "images/facial-moisturizer.jpg",
+    image: "images/calendula-rose-moisturizer.jpg",
     description:
       "A gentle, nourishing cream for face and body. Soothing calendula and fragrant rose water leave skin soft, calm and hydrated.",
     ingredients:
