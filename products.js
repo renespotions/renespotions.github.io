@@ -32,7 +32,7 @@ const PRODUCTS = [
   {
     name: "Lemon Aloe Honey Facial Moisturizer",
     category: "Face & Body",
-    image: "images/lemon-aloe-honey-moisturizer.jpg",
+    image: "images/lemon-aloe-honey-moisturizer-2.jpg",
     description:
       "A bright, refreshing cream made with freshly harvested aloe vera from our own plants, raw manuka honey and a touch of organic lemon to leave skin soft, smooth and glowing.",
     ingredients:
@@ -46,7 +46,7 @@ const PRODUCTS = [
   {
     name: "Tallow Moisturizing Balm with Sunscreen",
     category: "Sun Care",
-    image: "images/tallow-balm.jpg",
+    image: "images/tallow-balm-2.jpg",
     description:
       "A rich, deeply nourishing balm made with grass-fed beef tallow and organic virgin coconut oil, with non-nano zinc oxide for everyday sun protection (estimated SPF 30).",
     ingredients:
