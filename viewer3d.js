@@ -134,9 +134,13 @@
       } else {
         col = base.rgb * dif + envc * (0.04 + fres) * uEnv + vec3(spec) * 0.3;
       }
-      if (uMode > 0.5) {
-        col = mix(envc * 0.9, uTint, uGlassTint * 0.6) + vec3(spec) * 0.9;
-        a = clamp(0.08 + uGlassTint * 0.35 + fres * 0.7 + spec * 0.6, 0.0, 0.92);
+      if (uMode > 2.5) {                       // lotion: soft, bright, slightly glowing
+        float facing = max(dot(N, V), 0.0);
+        float lit = 0.74 + 0.3 * facing + 0.12 * max(dot(N, L1), 0.0);
+        col = base.rgb * lit + vec3(spec) * 0.12;
+      } else if (uMode > 0.5) {               // glass: clear in the middle, shiny at the edges
+        col = mix(envc * 0.95, uTint, uGlassTint * 0.6) + vec3(spec) * 0.9;
+        a = clamp(0.03 + uGlassTint * 0.4 + fres * 0.6 + spec * 0.55, 0.0, 0.92);
       }
       gl_FragColor = vec4(col, a);
     }`;
@@ -262,9 +266,8 @@
   const PAINT = {
     calendula(cfg) {
       return jarWrap(cfg, (ctx, W, h, cx) => {
-        paper(ctx, W * 0.09, 0, W * 0.82, h, "#fbf6e9");
+        paper(ctx, W * 0.03, 0, W * 0.94, h, "#f8efda");
         const P = (px, py) => [cx + (px - 335) * 1.95, (py - 20) / 260 * h];  // positions read off the photo
-        wc(ctx, 0.35, 0, () => { const g = ctx.createRadialGradient(cx, h / 2, 50, cx, h / 2, 760); g.addColorStop(0, "rgba(246,217,200,0)"); g.addColorStop(1, "#f6d9c8"); ctx.fillStyle = g; ctx.fillRect(cx - 760, 0, 1520, h); });
         [[30, 45, 30], [70, 40, 20], [40, 115, 22]].forEach(([x, y, r]) => wcPetals(ctx, ...P(x, y), r * 1.6, 12, "#f2b48a", "#e98a5a", 0.55, 0.24));
         wcSprig(ctx, ...P(85, 120), 140, -0.5, "#7f9b86", "rgba(120,155,135,.75)", 5);
         wcSprig(ctx, ...P(485, 95), 120, -2.7, "#7f9b86", "rgba(120,155,135,.75)", 5);
@@ -276,9 +279,9 @@
         [[60, 210], [110, 222]].forEach(([x, y]) => wcRose(ctx, ...P(x, y), 30, "rgba(220,120,140,.7)", "rgba(248,200,210,.5)"));
         wcSprig(ctx, ...P(460, 250), 90, -0.3, "#94ad9a", "rgba(140,170,150,.6)", 4);
         // sides & back: a lighter scatter so the wrap continues around
-        for (let i = 0; i < 26; i++) {
-          const x = W * 0.1 + rnd(i) * W * 0.8; if (Math.abs(x - cx) < 760) continue;
-          const y = rnd(i + 0.5) * h, k = i % 3;
+        for (let i = 0; i < 44; i++) {                 // the pattern continues evenly around the jar
+          const x = W * 0.05 + ((i + 0.5) / 44) * W * 0.9 + (rnd(i) - 0.5) * 60; if (Math.abs(x - cx) < 720) continue;
+          const y = (i % 2 ? 0.25 : 0.75) * h + (rnd(i + 0.5) - 0.5) * h * 0.35, k = i % 3;
           if (k === 0) wcRose(ctx, x, y, 22 + rnd(i) * 14, "rgba(205,95,115,.7)", "rgba(245,190,200,.5)");
           else if (k === 1) wcPetals(ctx, x, y, 26, 12, "#f3bd5a", "#d88a2c", 0.55, 0.22);
           else wcSprig(ctx, x, y, 90, rnd(i) * 6, "#86a08c", "rgba(130,160,140,.65)", 4);
@@ -291,7 +294,7 @@
     },
     lemon(cfg) {
       return jarWrap(cfg, (ctx, W, h, cx) => {
-        paper(ctx, W * 0.09, 0, W * 0.82, h, "#fbf8ea");
+        paper(ctx, W * 0.03, 0, W * 0.94, h, "#f9f2d9");
         const P = (px, py) => [cx + (px - 310) * 2.1, (py - 20) / 260 * h];
         wcAloeSpears(ctx, ...P(65, 250), 190, "#b9dca7"); wcAloeSpears(ctx, ...P(550, 240), 180, "#b9dca7");
         wcPetals(ctx, ...P(42, 90), 34, 6, "#fbf5e6", "#e8d9a8", 0.5, 0.32);
@@ -304,9 +307,9 @@
         wcHoney(ctx, ...P(275, 250), 30);
         wcPetals(ctx, ...P(238, 252), 20, 6, "#e98a9a", "#f0c050", 0.5, 0.3); wcPetals(ctx, ...P(312, 254), 20, 6, "#e98a9a", "#f0c050", 0.5, 0.3);
         wcLemon(ctx, ...P(385, 240), 34, 0.2);
-        for (let i = 0; i < 22; i++) {
-          const x = W * 0.1 + rnd(i + 9) * W * 0.8; if (Math.abs(x - cx) < 760) continue;
-          const y = rnd(i + 4.5) * h, k = i % 3;
+        for (let i = 0; i < 40; i++) {
+          const x = W * 0.05 + ((i + 0.5) / 40) * W * 0.9 + (rnd(i + 9) - 0.5) * 60; if (Math.abs(x - cx) < 720) continue;
+          const y = (i % 2 ? 0.28 : 0.72) * h + (rnd(i + 4.5) - 0.5) * h * 0.3, k = i % 3;
           if (k === 0) wcLemon(ctx, x, y, 30, rnd(i) * 3); else if (k === 1) wcAloeSpears(ctx, x, Math.max(y, h * 0.6), 120, "#b9dca7"); else wcHoney(ctx, x, y, 20);
         }
         ctx.textAlign = "center"; ctx.textBaseline = "middle";
@@ -469,8 +472,8 @@
   function jarModel(c) {
     const J = c.jar, H = J.height, R = 1, parts = [
       { kind: "shadow", geo: disc(1.9, 0.002) },
-      { kind: "solid", color: J.fill, shine: 30, env: 0.15,
-        geo: lathe(profile([[0, J.base], [R - 0.05, J.base], { corner: [R - 0.05, H - 0.03], rad: 0.03 }, [0.9, H - 0.03], [0, H - 0.03]]), 96) },
+      { kind: "solid", cream: !J.glassTint, color: J.fill, shine: 20, env: 0.1,
+        geo: lathe(profile([[0, J.base], { corner: [R - 0.07, J.base], rad: 0.05 }, { corner: [R - 0.07, H - 0.05], rad: 0.03 }, [0.88, H - 0.05], [0, H - 0.05]]), 96) },
       { kind: "solid", color: J.lid, metal: J.lidMetal, satin: J.lidSatin || 0, shine: J.lidShine || (J.lidMetal ? 90 : 60), env: J.lidEnv || (J.lidMetal ? 1.15 : 0.35),
         geo: lathe(profile([[0.93, H - 0.05], [R + 0.018, H - 0.05], { corner: [R + 0.018, H + J.lidH], rad: J.lidRound || 0.06 }, [0, H + J.lidH]]), 120) },
       { kind: "glass", tint: J.glassTint, tintAmt: J.glassTintAmt,
@@ -597,7 +600,7 @@
       gl.uniform1f(U("uEnv"), part.env == null ? 0.3 : part.env);
       gl.uniform1f(U("uUseTex"), part.tex ? 1 : 0);
       if (part.tex) { gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, part.tex); gl.uniform1i(U("uTex"), 0); }
-      gl.uniform1f(U("uMode"), part.kind === "glass" ? 1 : part.kind === "shadow" ? 2 : 0);
+      gl.uniform1f(U("uMode"), part.kind === "glass" ? 1 : part.kind === "shadow" ? 2 : part.cream ? 3 : 0);
       gl.drawElements(gl.TRIANGLES, b.n, gl.UNSIGNED_SHORT, 0);
     }
 
@@ -632,13 +635,13 @@
   window.PRODUCTS_3D = {
     "calendula-rose": {
       type: "jar", paint: "calendula", bottom: true,
-      jar: { height: 1.0, lidH: 0.72, base: 0.18, labelY0: 0.22, labelY1: 0.86, fill: [0.97, 0.95, 0.88],
+      jar: { height: 1.0, lidH: 0.72, base: 0.18, labelY0: 0.23, labelY1: 0.83, fill: [1.0, 0.995, 0.985],
              lid: [1.0, 0.77, 0.36], lidMetal: true, lidSatin: 0.55, lidRound: 0.05 },
       ingredients: "Organic rose water, calendula flower infused organic extra virgin olive oil, emulsifying wax, organic vitamin E oil, preservative (for freshness)",
     },
     "lemon-aloe-honey": {
       type: "jar", paint: "lemon", bottom: true,
-      jar: { height: 1.0, lidH: 0.72, base: 0.18, labelY0: 0.22, labelY1: 0.86, fill: [0.97, 0.96, 0.9],
+      jar: { height: 1.0, lidH: 0.72, base: 0.18, labelY0: 0.23, labelY1: 0.83, fill: [1.0, 0.995, 0.985],
              lid: [0.86, 0.88, 0.92], lidMetal: true, lidSatin: 0.3, lidRound: 0.05 },
       ingredients: "Freshly harvested aloe vera gel, sunflower seed oil, vegetable glycerin, raw unpasteurized manuka honey, organic lemon peel extract, organic vitamin E oil, emulsifying wax, preservative (for freshness)",
     },
