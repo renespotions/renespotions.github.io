@@ -116,6 +116,8 @@
     pl.querySelector("svg").animate([{ rotate: "0deg" }, { rotate: deg + "deg" }, { rotate: "0deg" }], { duration: 1100, easing: "ease-in-out" });
   }
 
+  function sound(kind, x, strength) { if (window.gardenSound) window.gardenSound(kind, (x / window.innerWidth) * 2 - 1, strength); }
+
   // ---------- hover / brush ----------
   const plants = () => [...document.querySelectorAll(".garden.in-view .pl")];
   function hit(pl, x, y, pad) {
@@ -142,6 +144,7 @@
       if (hit(pl, px, py, 6) && (!pl._next || now > pl._next)) {
         pl._next = now + rand(900, 1500);
         (REACT[pl.dataset.kind] || REACT.leafy)(pl, false);
+        sound(pl.dataset.kind, r.left + r.width / 2, 0.4);
       }
     });
 
@@ -174,9 +177,9 @@
   document.addEventListener("click", (e) => {
     if (e.target.closest("a, button, .card, input, textarea")) return;
     const target = plants().find((pl) => hit(pl, e.clientX, e.clientY, 10));
-    if (target) (REACT[target.dataset.kind] || REACT.leafy)(target, true);
-    else for (let i = 0; i < 6; i++) fall(e.pageX + rand(-12, 12), e.pageY + rand(-10, 10), "petal", pick(BURST), { dist: rand(80, 160), wind: rand(-60, 60) });
-    if (window.gardenChime) window.gardenChime();
+    if (target) { (REACT[target.dataset.kind] || REACT.leafy)(target, true); sound(target.dataset.kind, e.clientX, 1); }
+    else { sound("background", e.clientX, 0.7); }
+    if (!target) for (let i = 0; i < 6; i++) fall(e.pageX + rand(-12, 12), e.pageY + rand(-10, 10), "petal", pick(BURST), { dist: rand(80, 160), wind: rand(-60, 60) });
   });
 
   // ---------- breezes ----------
