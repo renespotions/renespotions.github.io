@@ -152,6 +152,7 @@
       if (dist < 110) {
         const k = 100 / (dist || 1);
         bee._fleeing = true;
+        if (window.gardenBuzz) window.gardenBuzz((r.left + r.width / 2) / window.innerWidth * 2 - 1);
         bee.style.translate = `${(dx * k).toFixed(0)}px ${(dy * k - 30).toFixed(0)}px`;
         bee.querySelector(".bee-flip").animate([{ rotate: "0deg" }, { rotate: "-35deg" }, { rotate: "20deg" }, { rotate: "-10deg" }, { rotate: "0deg" }],
                                                { duration: 900, easing: "ease-out" });

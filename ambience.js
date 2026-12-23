@@ -133,15 +133,15 @@
     }
     const src = ctx.createBufferSource(); src.buffer = noiseBuf; src.loop = true;
     const bp = ctx.createBiquadFilter(); bp.type = "bandpass"; bp.Q.value = 0.7;
-    const g = ctx.createGain(), t = ctx.currentTime, d = rand(2.5, 5), peak = rand(0.25, 0.5);
-    bp.frequency.setValueAtTime(rand(300, 450), t);
-    bp.frequency.linearRampToValueAtTime(rand(600, 950), t + d * 0.5);
-    bp.frequency.linearRampToValueAtTime(rand(300, 450), t + d);
+    const g = ctx.createGain(), t = ctx.currentTime, d = rand(1.2, 2.2), peak = rand(0.07, 0.13);
+    bp.frequency.setValueAtTime(rand(350, 450), t);
+    bp.frequency.linearRampToValueAtTime(rand(550, 750), t + d * 0.5);
+    bp.frequency.linearRampToValueAtTime(rand(350, 450), t + d);
     g.gain.setValueAtTime(0, t);
-    g.gain.linearRampToValueAtTime(peak, t + d * 0.45);
-    g.gain.linearRampToValueAtTime(0, t + d);
+    g.gain.setTargetAtTime(peak, t, d * 0.18);
+    g.gain.setTargetAtTime(0, t + d * 0.45, d * 0.18);
     src.connect(bp); bp.connect(g); g.connect(panner(rand(-0.6, 0.6)));
-    src.start(t, Math.random() * 3); src.stop(t + d + 0.1);
+    src.start(t, Math.random() * 3); src.stop(t + d + 0.6);
     later(breeze, rand(10, 22));
   }
 
@@ -164,6 +164,25 @@
     if (!on || !ctx) return;
     const f = SCALE[Math.floor(Math.random() * SCALE.length)];
     bell(f, ctx.currentTime + 0.01, 0.04);
+  };
+
+  // A short little buzz when a bee darts away (pan: -1 left … 1 right).
+  window.gardenBuzz = function (pan) {
+    if (!on || !ctx) return;
+    const t = ctx.currentTime + 0.01, d = rand(0.45, 0.75), base = rand(210, 250);
+    const lp = ctx.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 1400;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.035, t + 0.06); g.gain.setTargetAtTime(0, t + d * 0.55, d * 0.15);
+    const trem = ctx.createGain(); trem.gain.value = 0.7;            // wing flutter
+    const lfo = ctx.createOscillator(), depth = ctx.createGain();
+    lfo.frequency.value = 28; depth.gain.value = 0.3; lfo.connect(depth); depth.connect(trem.gain);
+    [base, base * 1.02].forEach((f) => {
+      const o = ctx.createOscillator(); o.type = "sawtooth";
+      o.frequency.setValueAtTime(f, t); o.frequency.linearRampToValueAtTime(f * 1.18, t + d * 0.4); o.frequency.linearRampToValueAtTime(f * 0.92, t + d);
+      o.connect(trem); o.start(t); o.stop(t + d + 0.3);
+    });
+    trem.connect(lp); lp.connect(g); g.connect(panner(Math.max(-1, Math.min(1, pan || 0))));
+    lfo.start(t); lfo.stop(t + d + 0.3);
   };
 
   btn.addEventListener("click", () => (on ? stop() : start()));
