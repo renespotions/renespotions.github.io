@@ -190,7 +190,7 @@
       if (hit(pl, px, py, 6) && (!pl._next || now > pl._next)) {
         pl._next = now + rand(900, 1500);
         (REACT[pl.dataset.kind] || REACT.leafy)(pl, false);
-        sound(pl.dataset.kind, r.left + r.width / 2, 0.6);
+        sound(pl.dataset.kind, r.left + r.width / 2, 0.5);
       }
     });
 

@@ -191,39 +191,44 @@
       for (let i = 0; i < n; i++) bell(out, SCALE[Math.floor(Math.random() * SCALE.length)], t + i * rand(0.09, 0.28), rand(0.04, 0.07) * (0.5 + 0.5 * k));
     },
     rustle(out, t, k) {                       // leaves: a crisp crackle of many tiny grains
-      const n = Math.round(12 + 12 * k);
-      for (let i = 0; i < n; i++) grain(out, t + rand(0, 0.32 + 0.25 * k), rand(0.018, 0.05), rand(2000, 4600), 0.9, rand(0.16, 0.32) * (0.5 + k * 0.5));
-      grain(out, t, 0.32 + 0.2 * k, 2600, 0.5, 0.08 * k);
+      const n = Math.round(10 + 9 * k);
+      for (let i = 0; i < n; i++) grain(out, t + rand(0, 0.32 + 0.25 * k), rand(0.02, 0.05), rand(1700, 3600), 0.9, rand(0.08, 0.16) * (0.5 + k * 0.5));
+      grain(out, t, 0.32 + 0.2 * k, 2200, 0.5, 0.04 * k);
     },
     grass(out, t, k) {                        // grass: a softer, lower swish
-      for (let i = 0; i < 10; i++) grain(out, t + rand(0, 0.24), rand(0.03, 0.09), rand(1300, 2500), 0.7, rand(0.12, 0.22) * (0.5 + k * 0.5));
+      for (let i = 0; i < 10; i++) grain(out, t + rand(0, 0.24), rand(0.03, 0.09), rand(1200, 2200), 0.7, rand(0.06, 0.12) * (0.5 + k * 0.5));
     },
     petals(out, t, k) {                       // petals: an airy hush with a few feather-light ticks
-      grain(out, t, 0.4 + 0.15 * k, 6000, 0.4, 0.12 * (0.5 + k * 0.5), "highpass");
-      for (let i = 0; i < 2 + Math.round(k * 3); i++) tone(out, t + rand(0.05, 0.45), rand(2800, 3800), rand(2600, 3400), 0.06, 0.04);
+      grain(out, t, 0.4 + 0.15 * k, 5000, 0.4, 0.065 * (0.5 + k * 0.5), "highpass");
+      for (let i = 0; i < 2 + Math.round(k * 3); i++) tone(out, t + rand(0.05, 0.45), rand(2400, 3200), rand(2200, 3000), 0.06, 0.022);
     },
     buds(out, t, k) {                         // lavender buds: little seeds pattering down
       let tt = t;
-      for (let i = 0; i < 7 + Math.round(k * 6); i++) { grain(out, tt, 0.014, rand(4500, 7000), 1.4, rand(0.18, 0.3) * (1 - i * 0.045)); tt += rand(0.03, 0.09); }
+      for (let i = 0; i < 7 + Math.round(k * 6); i++) { grain(out, tt, 0.014, rand(3500, 5500), 1.4, rand(0.08, 0.14) * (1 - i * 0.045)); tt += rand(0.03, 0.09); }
     },
     drop(out, t, k) {                         // aloe dewdrop: a "plip"
-      tone(out, t, 850, 1700, 0.1, 0.14 * (0.6 + 0.4 * k));
-      if (k > 0.6) tone(out, t + 0.16, 1100, 2000, 0.08, 0.07);
+      tone(out, t, 800, 1500, 0.1, 0.085 * (0.6 + 0.4 * k));
+      if (k > 0.6) tone(out, t + 0.16, 1000, 1800, 0.08, 0.04);
     },
     lemon(out, t, k) {                        // lemons: a wooden knock, then a little leaf rustle
-      tone(out, t, 240, 200, 0.24, 0.18 * (0.6 + 0.4 * k)); tone(out, t, 480, 420, 0.13, 0.06, "triangle");
-      SFX.rustle(out, t + 0.05, 0.35);
+      tone(out, t, 240, 200, 0.24, 0.11 * (0.6 + 0.4 * k)); tone(out, t, 480, 420, 0.13, 0.03, "triangle");
+      SFX.rustle(out, t + 0.05, 0.3);
     },
     thud(out, t, k) {                         // a lemon landing on the ground
-      tone(out, t, 140, 70, 0.22, 0.24 * (0.6 + 0.4 * k)); grain(out, t, 0.09, 380, 0.8, 0.18, "lowpass");
+      tone(out, t, 140, 70, 0.22, 0.14 * (0.6 + 0.4 * k)); grain(out, t, 0.09, 320, 0.8, 0.09, "lowpass");
     },
   };
   const KIND_SFX = { leafy: "rustle", grass: "grass", flowers: "petals", lavender: "buds", aloe: "drop", lemon: "lemon", chime: "chime", thud: "thud", background: "chime" };
   // called by garden-interact.js; strength 0..1 (brushing past is softer than a tap)
   window.gardenSound = function (kind, pan, strength) {
     if (!on || !ctx) return;
-    const fx = SFX[KIND_SFX[kind] || "rustle"];
-    fx(panner(Math.max(-1, Math.min(1, pan || 0))), ctx.currentTime + 0.01, strength == null ? 1 : strength);
+    const name = KIND_SFX[kind] || "rustle", fx = SFX[name];
+    let out = panner(Math.max(-1, Math.min(1, pan || 0)));
+    if (name !== "chime") {                    // round off the harsh highs on plant sounds
+      const soft = ctx.createBiquadFilter(); soft.type = "lowpass"; soft.frequency.value = 4500; soft.Q.value = 0.5;
+      soft.connect(out); out = soft;
+    }
+    fx(out, ctx.currentTime + 0.01, strength == null ? 1 : strength);
   };
 
   // A short little buzz when a bee darts away (pan: -1 left … 1 right).
