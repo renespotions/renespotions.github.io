@@ -1,5 +1,5 @@
 // Optional relaxing garden sounds: random bird calls, soft crickets and little breezes that come and go,
-// plus a soft, different little sound for each plant you touch (harp plucks, wooden taps, breaths of air, a dewdrop…),
+// plus a soft sweep for each plant you touch (like brushing through grass), a dewdrop for the aloe,
 // wind-chime bells when you click the chime or the background, and a thud when a lemon drops.
 // Everything is generated in the browser (no audio files). Off until the visitor taps the speaker.
 // To remove the feature entirely, delete the <script src="ambience.js"> line in index.html.
@@ -198,6 +198,31 @@
       o.connect(g); g.connect(out); o.start(t); o.stop(t + 0.32);
     });
   }
+  // soft sweep: a breath of filtered air whose pitch glides (like brushing through grass)
+  function sweep(out, t, dur, f0, f1, vol) {
+    const src = ctx.createBufferSource(); src.buffer = brown(); src.loop = true;
+    const bp = ctx.createBiquadFilter(); bp.type = "bandpass"; bp.Q.value = 0.6;
+    bp.frequency.setValueAtTime(f0, t); bp.frequency.exponentialRampToValueAtTime(f1, t + dur);
+    const lp = ctx.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 1800; lp.Q.value = 0.3;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0, t); g.gain.setTargetAtTime(vol, t, dur * 0.22); g.gain.setTargetAtTime(0, t + dur * 0.5, dur * 0.18);
+    src.connect(bp); bp.connect(lp); lp.connect(g); g.connect(out); src.start(t, Math.random()); src.stop(t + dur * 1.8);
+  }
+  const SWEEPS = {   // per plant: three variations of [delay, duration, from Hz, to Hz, volume]
+    vine:        [[[0, .45, 500, 1100, .16]], [[0, .4, 1100, 550, .15]], [[0, .3, 450, 900, .12], [.2, .35, 600, 1000, .1]]],
+    heart:       [[[0, .5, 700, 1300, .13]], [[0, .5, 1300, 700, .13]], [[0, .25, 800, 1200, .1], [.18, .3, 900, 1400, .09]]],
+    fern:        [[[0, .7, 300, 700, .18]], [[0, .7, 700, 300, .17]], [[0, .5, 350, 650, .14], [.3, .6, 400, 750, .12]]],
+    mint:        [[[0, .35, 900, 1600, .12]], [[0, .35, 1600, 900, .12]], [[0, .2, 1000, 1500, .1], [.15, .22, 1100, 1700, .09]]],
+    daisies:     [[[0, .4, 800, 1500, .13]], [[0, .4, 1500, 800, .13]], [[0, .22, 900, 1400, .1], [.16, .25, 1000, 1600, .09]]],
+    rose:        [[[0, .55, 600, 1000, .14]], [[0, .55, 1000, 600, .14]], [[0, .7, 550, 950, .13]]],
+    calendula:   [[[0, .45, 650, 1250, .14]], [[0, .45, 1250, 650, .14]], [[0, .3, 700, 1100, .11], [.2, .3, 800, 1300, .1]]],
+    blossomvine: [[[0, .5, 1200, 700, .12]], [[0, .5, 700, 1200, .12]], [[0, .3, 900, 1300, .1], [.2, .35, 800, 1200, .09]]],
+    lavender:    [[[0, .35, 1000, 1700, .11], [.15, .35, 900, 1500, .08]], [[0, .45, 1600, 900, .12]], [[0, .25, 1100, 1600, .09], [.12, .25, 1000, 1500, .08], [.24, .25, 900, 1400, .07]]],
+    grass:       [[[0, .4, 600, 1100, .15]], [[0, .45, 1000, 550, .15]], [[0, .25, 650, 1000, .12], [.18, .3, 700, 1150, .1]]],
+  };
+  function playSweeps(out, t, k, v, name) {
+    SWEEPS[name][v % 3].forEach(([dl, dur, f0, f1, vol]) => sweep(out, t + dl, dur, f0, f1, vol * (0.5 + 0.5 * k)));
+  }
   const PENTA = [523.3, 587.3, 659.3, 784.0, 880.0, 1046.5, 1174.7, 1318.5, 1568.0];
   const pickN = (arr, lo, hi) => arr[Math.floor(rand(lo, hi))];
   // Each plant has three variations (v = 0, 1, 2); the page cycles through them on every touch.
@@ -207,63 +232,17 @@
       for (let i = 0; i < n; i++) bell(out, SCALE[lo + Math.floor(Math.random() * (SCALE.length - lo))], t + i * rand(0.09, 0.28), rand(0.04, 0.07) * (0.5 + 0.5 * k));
     },
     // leafy plants
-    vine(out, t, k, v) {                      // climbing vine: leafy breaths
-      const s = 0.5 + k * 0.5;
-      if (v === 0) { puff(out, t, 0.35, 700, 0.09 * s, 0.9); puff(out, t + 0.16, 0.3, 950, 0.06 * s, 0.9); }
-      else if (v === 1) { for (let i = 0; i < 3; i++) puff(out, t + i * 0.1, 0.22, 900 + i * 150, 0.06 * s, 1.0); }
-      else { puff(out, t, 0.55, 520, 0.1 * s, 0.8); }
-    },
-    heart(out, t, k, v) {                     // trailing heart vine: little harp figures
-      const s = 0.5 + k * 0.5, i = Math.floor(rand(3, 6));
-      if (v === 0) { pluck(out, t, PENTA[i], 0.05 * s, 1.1); pluck(out, t + 0.14, PENTA[i - 2], 0.04 * s, 1.2); }
-      else if (v === 1) { pluck(out, t, PENTA[i - 2], 0.04 * s, 1.1); pluck(out, t + 0.14, PENTA[i], 0.05 * s, 1.2); }
-      else { [i, i + 1, i - 1].forEach((n, j) => pluck(out, t + j * 0.11, PENTA[n], 0.04 * s, 1.0)); }
-    },
-    fern(out, t, k, v) {                      // fern: slow whooshes of air
-      const s = 0.5 + k * 0.5;
-      if (v === 0) puff(out, t, 0.6, 450, 0.11 * s, 0.7);
-      else if (v === 1) { puff(out, t, 0.5, 380, 0.08 * s, 0.7); puff(out, t + 0.22, 0.5, 620, 0.07 * s, 0.7); }
-      else puff(out, t, 0.8, 330, 0.1 * s, 0.6);
-    },
-    mint(out, t, k, v) {                      // spearmint: fresh, cool little "tinks"
-      const s = 0.5 + k * 0.5;
-      if (v === 0) { pluck(out, t, 1568, 0.035 * s, 0.7, 0.4); pluck(out, t + 0.18, 1568, 0.015 * s, 0.6, 0.4); }
-      else if (v === 1) { pluck(out, t, 1568, 0.032 * s, 0.7, 0.4); pluck(out, t + 0.12, 1318.5, 0.028 * s, 0.7, 0.4); }
-      else { pluck(out, t, 2093, 0.025 * s, 0.6, 0.3); pluck(out, t + 0.2, 1760, 0.015 * s, 0.6, 0.3); }
-    },
+    vine(out, t, k, v) { playSweeps(out, t, k, v, "vine"); },
+    heart(out, t, k, v) { playSweeps(out, t, k, v, "heart"); },
+    fern(out, t, k, v) { playSweeps(out, t, k, v, "fern"); },
+    mint(out, t, k, v) { playSweeps(out, t, k, v, "mint"); },
     // flowers
-    daisies(out, t, k, v) {                   // daisies: light kalimba runs
-      const s = 0.5 + k * 0.5, st = Math.floor(rand(0, 3));
-      if (v === 0) for (let i = 0; i < 3; i++) pluck(out, t + i * 0.09, PENTA[st + i * 2], 0.04 * s, 0.8);
-      else if (v === 1) for (let i = 0; i < 3; i++) pluck(out, t + i * 0.09, PENTA[st + 4 - i * 2], 0.04 * s, 0.8);
-      else [0, 2, 4].forEach((n, i) => pluck(out, t + i * 0.025, PENTA[st + n], 0.03 * s, 1.0));
-    },
-    rose(out, t, k, v) {                      // rose: warm, sweet blooms
-      const s = 0.5 + k * 0.5;
-      const chords = [[659.3, 830.6], [659.3, 987.8], [587.3, 740.0, 880.0]][v];
-      chords.forEach((f, i) => pluck(out, t + i * 0.06, f, 0.04 * s, 1.4, 0.6));
-    },
-    calendula(out, t, k, v) {                 // calendula: sunny marimba figures
-      const s = 0.5 + k * 0.5, seq = [[523.3, 659.3, 784.0], [784.0, 659.3, 523.3], [523.3, 784.0, 659.3]][v];
-      seq.forEach((f, i) => tok(out, t + i * 0.07, f, 0.06 * s));
-    },
-    blossomvine(out, t, k, v) {               // flowering vine: soft harp glissandos
-      const s = 0.5 + k * 0.5, idx = [[8, 6, 4, 2], [2, 4, 6, 8], [7, 4]][v];
-      idx.forEach((n, i) => pluck(out, t + i * 0.07, PENTA[n], 0.03 * s, 0.9));
-    },
-    lavender(out, t, k, v) {                  // lavender: tiny wooden taps pattering like seeds
-      let tt = t; const n = 5 + Math.round(k * 3);
-      for (let i = 0; i < n; i++) {
-        const f = v === 0 ? PENTA[8 - (i % 4)] * 1.5 : v === 1 ? PENTA[5 + (i % 4)] * 1.5 : pickN(PENTA, 4, 9) * 1.5;
-        tok(out, tt, f, (v === 2 ? 0.022 : 0.03) * (1 - i * 0.08)); tt += rand(0.05, 0.11);
-      }
-    },
-    grass(out, t, k, v) {                     // grass: short, soft breaths
-      const s = 0.5 + k * 0.5;
-      if (v === 0) puff(out, t, 0.28, 800, 0.07 * s, 1.1);
-      else if (v === 1) puff(out, t, 0.4, 600, 0.07 * s, 1.0);
-      else { puff(out, t, 0.18, 950, 0.05 * s, 1.2); puff(out, t + 0.14, 0.18, 750, 0.05 * s, 1.2); }
-    },
+    daisies(out, t, k, v) { playSweeps(out, t, k, v, "daisies"); },
+    rose(out, t, k, v) { playSweeps(out, t, k, v, "rose"); },
+    calendula(out, t, k, v) { playSweeps(out, t, k, v, "calendula"); },
+    blossomvine(out, t, k, v) { playSweeps(out, t, k, v, "blossomvine"); },
+    lavender(out, t, k, v) { playSweeps(out, t, k, v, "lavender"); },
+    grass(out, t, k, v) { playSweeps(out, t, k, v, "grass"); },
     aloe(out, t, k, v) {                      // aloe dewdrop: round water "bloops"
       const drop = (tt, f0, f1, vol) => {
         const o = ctx.createOscillator(), g = ctx.createGain();
