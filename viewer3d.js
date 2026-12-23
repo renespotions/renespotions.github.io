@@ -325,7 +325,7 @@
         paper(ctx, cx - fw / 2, 4, fw, h - 8, "#d6c4a1", "#6b5638", 34);
         ctx.fillStyle = "#26211c"; ctx.strokeStyle = "#26211c"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
         ctx.font = `52px ${F.rustic}`; ctx.fillText("René's Potions & Lotions", cx, h * 0.2);
-        drawCow(ctx, cx + 30, h * 0.4, 1.15, "#1d1a17");
+        drawCow(ctx, cx + 50, h * 0.45, 1.45, "#1d1a17");
         ctx.font = `84px ${F.rustic}`; ctx.fillText("Tallow Moisturizing Balm", cx, h * 0.6);
         ctx.lineWidth = 2.4; ctx.beginPath(); ctx.moveTo(cx - 420, h * 0.69); ctx.quadraticCurveTo(cx, h * 0.66, cx + 430, h * 0.68); ctx.stroke();
         ctx.font = `54px ${F.rustic}`; ctx.fillText("with Sunscreen Estimated 30", cx, h * 0.84);
@@ -456,15 +456,37 @@
       return c;
     },
   };
-  function drawCow(ctx, x, y, s, color) {
-    ctx.save(); ctx.translate(x, y); ctx.scale(s, s); ctx.fillStyle = color;
-    ctx.beginPath();                                    // body + head facing right
-    ctx.moveTo(-58, -20); ctx.quadraticCurveTo(-30, -30, 20, -26); ctx.lineTo(38, -30); ctx.lineTo(48, -40); ctx.lineTo(52, -32);
-    ctx.lineTo(62, -30); ctx.quadraticCurveTo(72, -26, 70, -14); ctx.lineTo(62, -6); ctx.quadraticCurveTo(52, -6, 46, -12);
-    ctx.lineTo(40, 4); ctx.lineTo(40, 30); ctx.lineTo(33, 30); ctx.lineTo(32, 8); ctx.lineTo(26, 8); ctx.lineTo(25, 30); ctx.lineTo(18, 30); ctx.lineTo(16, 6);
-    ctx.quadraticCurveTo(-10, 12, -36, 6); ctx.lineTo(-38, 30); ctx.lineTo(-45, 30); ctx.lineTo(-47, 8); ctx.lineTo(-52, 8); ctx.lineTo(-54, 30); ctx.lineTo(-61, 30);
-    ctx.lineTo(-62, 0); ctx.quadraticCurveTo(-66, -10, -58, -20); ctx.closePath(); ctx.fill();
-    ctx.lineWidth = 3; ctx.strokeStyle = color; ctx.beginPath(); ctx.moveTo(-60, -14); ctx.quadraticCurveTo(-74, 0, -70, 16); ctx.stroke();  // tail
+  function drawCow(ctx, x, y, s, color) {      // rubber-stamp cow facing left, as on the label
+    ctx.save(); ctx.translate(x, y); ctx.scale(s, s); ctx.fillStyle = color; ctx.strokeStyle = color;
+    ctx.beginPath();
+    ctx.moveTo(-34, -22);                                              // withers
+    ctx.quadraticCurveTo(-42, -19, -47, -13);                          // neck dips toward the lowered head
+    ctx.lineTo(-48, -21); ctx.lineTo(-51, -13);                        // horn
+    ctx.lineTo(-56, -19); ctx.lineTo(-55, -11);                        // second horn
+    ctx.quadraticCurveTo(-61, -8, -64, 0);                             // forehead
+    ctx.quadraticCurveTo(-67, 7, -64, 10);                             // nose
+    ctx.quadraticCurveTo(-58, 12, -53, 8);                             // muzzle / chin
+    ctx.quadraticCurveTo(-49, 4, -45, 6);                              // throat
+    ctx.quadraticCurveTo(-38, 11, -32, 13);                            // dewlap / chest
+    ctx.lineTo(-31, 27); ctx.lineTo(-26, 27); ctx.lineTo(-25, 16);     // front legs
+    ctx.lineTo(-22, 16); ctx.lineTo(-21, 27); ctx.lineTo(-16, 27); ctx.lineTo(-15, 15);
+    ctx.quadraticCurveTo(10, 19, 30, 14);                              // belly
+    ctx.lineTo(31, 27); ctx.lineTo(36, 27); ctx.lineTo(38, 16);        // hind legs
+    ctx.lineTo(40, 17); ctx.lineTo(41, 27); ctx.lineTo(46, 27); ctx.lineTo(48, 8);
+    ctx.quadraticCurveTo(51, -4, 50, -16);                             // rump
+    ctx.quadraticCurveTo(49, -24, 41, -24);
+    ctx.quadraticCurveTo(4, -25, -34, -22); ctx.closePath(); ctx.fill();   // flat back
+    ctx.lineWidth = 2.4; ctx.lineCap = "round";                        // tail hanging down the rump
+    ctx.beginPath(); ctx.moveTo(49, -18); ctx.quadraticCurveTo(54, 0, 52, 17); ctx.stroke();
+    ctx.beginPath(); ctx.ellipse(52, 19, 2.4, 4, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(-46, -9, 5, 2.3, -0.3, 0, Math.PI * 2); ctx.fill();   // ear
+    ctx.globalCompositeOperation = "destination-out";                  // worn stamp-ink speckles
+    for (let i = 0; i < 160; i++) {
+      const a = Math.sin(i * 12.9898) * 43758.5453, b = Math.sin(i * 78.233) * 12345.678;
+      const px = -60 + (a - Math.floor(a)) * 108, py = -22 + (b - Math.floor(b)) * 36;
+      ctx.globalAlpha = 0.25 + 0.35 * ((a * 7) % 1 + 1) % 1;
+      ctx.beginPath(); ctx.arc(px, py, 0.35 + ((b * 3) % 1 + 1) % 1 * 0.55, 0, Math.PI * 2); ctx.fill();
+    }
     ctx.restore();
   }
 
