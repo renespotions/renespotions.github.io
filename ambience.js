@@ -200,51 +200,87 @@
   }
   const PENTA = [523.3, 587.3, 659.3, 784.0, 880.0, 1046.5, 1174.7, 1318.5, 1568.0];
   const pickN = (arr, lo, hi) => arr[Math.floor(rand(lo, hi))];
+  // Each plant has three variations (v = 0, 1, 2); the page cycles through them on every touch.
   const SFX = {
-    chime(out, t, k) {                        // the wind chime / background click
-      const n = k > 0.8 ? Math.floor(rand(3, 6)) : Math.floor(rand(1, 3));
-      for (let i = 0; i < n; i++) bell(out, SCALE[Math.floor(Math.random() * SCALE.length)], t + i * rand(0.09, 0.28), rand(0.04, 0.07) * (0.5 + 0.5 * k));
+    chime(out, t, k, v) {                     // the wind chime / background click
+      const n = k > 0.8 ? Math.floor(rand(3, 6)) : Math.floor(rand(1, 3)), lo = [0, 2, 1][v % 3];
+      for (let i = 0; i < n; i++) bell(out, SCALE[lo + Math.floor(Math.random() * (SCALE.length - lo))], t + i * rand(0.09, 0.28), rand(0.04, 0.07) * (0.5 + 0.5 * k));
     },
     // leafy plants
-    vine(out, t, k) {                         // climbing vine: two soft leafy breaths
-      puff(out, t, 0.35, 700, 0.09 * (0.5 + k * 0.5), 0.9); puff(out, t + 0.16, 0.3, 950, 0.06 * (0.5 + k * 0.5), 0.9);
+    vine(out, t, k, v) {                      // climbing vine: leafy breaths
+      const s = 0.5 + k * 0.5;
+      if (v === 0) { puff(out, t, 0.35, 700, 0.09 * s, 0.9); puff(out, t + 0.16, 0.3, 950, 0.06 * s, 0.9); }
+      else if (v === 1) { for (let i = 0; i < 3; i++) puff(out, t + i * 0.1, 0.22, 900 + i * 150, 0.06 * s, 1.0); }
+      else { puff(out, t, 0.55, 520, 0.1 * s, 0.8); }
     },
-    heart(out, t, k) {                        // trailing heart vine: a gentle falling harp pair
-      const i = Math.floor(rand(3, 7)); pluck(out, t, PENTA[i], 0.05 * (0.5 + k * 0.5), 1.1); pluck(out, t + 0.14, PENTA[i - 2], 0.04 * (0.5 + k * 0.5), 1.2);
+    heart(out, t, k, v) {                     // trailing heart vine: little harp figures
+      const s = 0.5 + k * 0.5, i = Math.floor(rand(3, 6));
+      if (v === 0) { pluck(out, t, PENTA[i], 0.05 * s, 1.1); pluck(out, t + 0.14, PENTA[i - 2], 0.04 * s, 1.2); }
+      else if (v === 1) { pluck(out, t, PENTA[i - 2], 0.04 * s, 1.1); pluck(out, t + 0.14, PENTA[i], 0.05 * s, 1.2); }
+      else { [i, i + 1, i - 1].forEach((n, j) => pluck(out, t + j * 0.11, PENTA[n], 0.04 * s, 1.0)); }
     },
-    fern(out, t, k) {                         // fern: one slow, low whoosh of air
-      puff(out, t, 0.6, 450, 0.11 * (0.5 + k * 0.5), 0.7);
+    fern(out, t, k, v) {                      // fern: slow whooshes of air
+      const s = 0.5 + k * 0.5;
+      if (v === 0) puff(out, t, 0.6, 450, 0.11 * s, 0.7);
+      else if (v === 1) { puff(out, t, 0.5, 380, 0.08 * s, 0.7); puff(out, t + 0.22, 0.5, 620, 0.07 * s, 0.7); }
+      else puff(out, t, 0.8, 330, 0.1 * s, 0.6);
     },
-    mint(out, t, k) {                         // spearmint: a fresh, cool little "tink" with a soft echo
-      pluck(out, t, 1568, 0.035 * (0.5 + k * 0.5), 0.7, 0.4); pluck(out, t + 0.18, 1568, 0.015 * (0.5 + k * 0.5), 0.6, 0.4);
+    mint(out, t, k, v) {                      // spearmint: fresh, cool little "tinks"
+      const s = 0.5 + k * 0.5;
+      if (v === 0) { pluck(out, t, 1568, 0.035 * s, 0.7, 0.4); pluck(out, t + 0.18, 1568, 0.015 * s, 0.6, 0.4); }
+      else if (v === 1) { pluck(out, t, 1568, 0.032 * s, 0.7, 0.4); pluck(out, t + 0.12, 1318.5, 0.028 * s, 0.7, 0.4); }
+      else { pluck(out, t, 2093, 0.025 * s, 0.6, 0.3); pluck(out, t + 0.2, 1760, 0.015 * s, 0.6, 0.3); }
     },
     // flowers
-    daisies(out, t, k) {                      // daisies: a light rising kalimba run
-      const s = Math.floor(rand(0, 3)); for (let i = 0; i < 3; i++) pluck(out, t + i * 0.09, PENTA[s + i * 2], 0.04 * (0.5 + k * 0.5), 0.8);
+    daisies(out, t, k, v) {                   // daisies: light kalimba runs
+      const s = 0.5 + k * 0.5, st = Math.floor(rand(0, 3));
+      if (v === 0) for (let i = 0; i < 3; i++) pluck(out, t + i * 0.09, PENTA[st + i * 2], 0.04 * s, 0.8);
+      else if (v === 1) for (let i = 0; i < 3; i++) pluck(out, t + i * 0.09, PENTA[st + 4 - i * 2], 0.04 * s, 0.8);
+      else [0, 2, 4].forEach((n, i) => pluck(out, t + i * 0.025, PENTA[st + n], 0.03 * s, 1.0));
     },
-    rose(out, t, k) {                         // rose: a warm, sweet two-note bloom
-      pluck(out, t, 659.3, 0.045 * (0.5 + k * 0.5), 1.4, 0.6); pluck(out, t + 0.05, 830.6, 0.035 * (0.5 + k * 0.5), 1.4, 0.6);
+    rose(out, t, k, v) {                      // rose: warm, sweet blooms
+      const s = 0.5 + k * 0.5;
+      const chords = [[659.3, 830.6], [659.3, 987.8], [587.3, 740.0, 880.0]][v];
+      chords.forEach((f, i) => pluck(out, t + i * 0.06, f, 0.04 * s, 1.4, 0.6));
     },
-    calendula(out, t, k) {                    // calendula: a sunny little marimba arpeggio
-      [523.3, 659.3, 784.0].forEach((f, i) => tok(out, t + i * 0.07, f, 0.06 * (0.5 + k * 0.5)));
+    calendula(out, t, k, v) {                 // calendula: sunny marimba figures
+      const s = 0.5 + k * 0.5, seq = [[523.3, 659.3, 784.0], [784.0, 659.3, 523.3], [523.3, 784.0, 659.3]][v];
+      seq.forEach((f, i) => tok(out, t + i * 0.07, f, 0.06 * s));
     },
-    blossomvine(out, t, k) {                  // flowering vine: a soft harp glissando drifting down
-      for (let i = 0; i < 4; i++) pluck(out, t + i * 0.07, PENTA[8 - i * 2 > 0 ? 8 - i * 2 : 0], 0.03 * (0.5 + k * 0.5), 0.9);
+    blossomvine(out, t, k, v) {               // flowering vine: soft harp glissandos
+      const s = 0.5 + k * 0.5, idx = [[8, 6, 4, 2], [2, 4, 6, 8], [7, 4]][v];
+      idx.forEach((n, i) => pluck(out, t + i * 0.07, PENTA[n], 0.03 * s, 0.9));
     },
-    lavender(out, t, k) {                     // lavender: tiny wooden taps pattering down like seeds
-      let tt = t; for (let i = 0; i < 5 + Math.round(k * 3); i++) { tok(out, tt, pickN(PENTA, 5, 9) * 1.5, 0.03 * (1 - i * 0.08)); tt += rand(0.05, 0.11); }
+    lavender(out, t, k, v) {                  // lavender: tiny wooden taps pattering like seeds
+      let tt = t; const n = 5 + Math.round(k * 3);
+      for (let i = 0; i < n; i++) {
+        const f = v === 0 ? PENTA[8 - (i % 4)] * 1.5 : v === 1 ? PENTA[5 + (i % 4)] * 1.5 : pickN(PENTA, 4, 9) * 1.5;
+        tok(out, tt, f, (v === 2 ? 0.022 : 0.03) * (1 - i * 0.08)); tt += rand(0.05, 0.11);
+      }
     },
-    grass(out, t, k) {                        // grass: a short, soft breath
-      puff(out, t, 0.28, 800, 0.07 * (0.5 + k * 0.5), 1.1);
+    grass(out, t, k, v) {                     // grass: short, soft breaths
+      const s = 0.5 + k * 0.5;
+      if (v === 0) puff(out, t, 0.28, 800, 0.07 * s, 1.1);
+      else if (v === 1) puff(out, t, 0.4, 600, 0.07 * s, 1.0);
+      else { puff(out, t, 0.18, 950, 0.05 * s, 1.2); puff(out, t + 0.14, 0.18, 750, 0.05 * s, 1.2); }
     },
-    aloe(out, t, k) {                         // aloe dewdrop: a round water "bloop"
-      const o = ctx.createOscillator(), g = ctx.createGain();
-      o.type = "sine"; o.frequency.setValueAtTime(380, t); o.frequency.exponentialRampToValueAtTime(1050, t + 0.08);
-      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.07 * (0.6 + 0.4 * k), t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.16);
-      o.connect(g); g.connect(out); o.start(t); o.stop(t + 0.2);
+    aloe(out, t, k, v) {                      // aloe dewdrop: round water "bloops"
+      const drop = (tt, f0, f1, vol) => {
+        const o = ctx.createOscillator(), g = ctx.createGain();
+        o.type = "sine"; o.frequency.setValueAtTime(f0, tt); o.frequency.exponentialRampToValueAtTime(f1, tt + 0.08);
+        g.gain.setValueAtTime(0, tt); g.gain.linearRampToValueAtTime(vol, tt + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, tt + 0.16);
+        o.connect(g); g.connect(out); o.start(tt); o.stop(tt + 0.2);
+      };
+      const s = 0.6 + 0.4 * k;
+      if (v === 0) drop(t, 380, 1050, 0.07 * s);
+      else if (v === 1) drop(t, 520, 1400, 0.06 * s);
+      else { drop(t, 420, 1150, 0.06 * s); drop(t + 0.19, 480, 1250, 0.04 * s); }
     },
-    lemon(out, t, k) {                        // lemon: a hollow wooden knock, and a second as it swings back
-      tok(out, t, 330, 0.08 * (0.6 + 0.4 * k)); tok(out, t + 0.22, 294, 0.04 * (0.6 + 0.4 * k));
+    lemon(out, t, k, v) {                     // lemon: hollow wooden knocks
+      const s = 0.6 + 0.4 * k;
+      if (v === 0) { tok(out, t, 330, 0.08 * s); tok(out, t + 0.22, 294, 0.04 * s); }
+      else if (v === 1) tok(out, t, 392, 0.08 * s);
+      else [330, 392, 349].forEach((f, i) => tok(out, t + i * 0.12, f, (0.07 - i * 0.015) * s));
     },
     thud(out, t, k) {                         // a lemon landing: a soft, round thump
       const o = ctx.createOscillator(), g = ctx.createGain();
@@ -253,10 +289,14 @@
       o.connect(g); g.connect(out); o.start(t); o.stop(t + 0.35);
       puff(out, t, 0.12, 220, 0.12 * (0.4 + 0.6 * k), 0.7);
     },
+    flyby(out, t, k, v) {                     // a bird flying past: a call and a few soft wing flaps
+      CALLS[v % CALLS.length](out, t + 0.2, rand(0.012, 0.018));
+      for (let i = 0; i < 4; i++) puff(out, t + i * 0.13, 0.1, 500, 0.05, 1.2);
+    },
   };
   const KIND_SFX = { leafy: "vine", flowers: "daisies", background: "chime" };   // fallbacks by reaction type
   // called by garden-interact.js; strength 0..1 (brushing past is softer than a tap)
-  window.gardenSound = function (kind, pan, strength) {
+  window.gardenSound = function (kind, pan, strength, variant) {
     if (!on || !ctx) return;
     const name = SFX[kind] ? kind : (KIND_SFX[kind] || "vine"), fx = SFX[name];
     let out = panner(Math.max(-1, Math.min(1, pan || 0)));
@@ -264,26 +304,32 @@
       const soft = ctx.createBiquadFilter(); soft.type = "lowpass"; soft.frequency.value = 3500; soft.Q.value = 0.5;
       soft.connect(out); out = soft;
     }
-    fx(out, ctx.currentTime + 0.01, strength == null ? 1 : strength);
+    fx(out, ctx.currentTime + 0.01, strength == null ? 1 : strength, (variant || 0) % 3);
   };
 
-  // A short little buzz when a bee darts away (pan: -1 left … 1 right).
-  window.gardenBuzz = function (pan) {
-    if (!on || !ctx) return;
-    const t = ctx.currentTime + 0.01, d = rand(0.45, 0.75), base = rand(210, 250);
+  // Bee buzzes when a bee darts away (pan: -1 left … 1 right); three variations, cycled per bee.
+  function buzz(t, d, base, up, down, vol, flutter, pan) {
     const lp = ctx.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 1400;
     const g = ctx.createGain();
-    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.035, t + 0.06); g.gain.setTargetAtTime(0, t + d * 0.55, d * 0.15);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + 0.06); g.gain.setTargetAtTime(0, t + d * 0.55, d * 0.15);
     const trem = ctx.createGain(); trem.gain.value = 0.7;            // wing flutter
     const lfo = ctx.createOscillator(), depth = ctx.createGain();
-    lfo.frequency.value = 28; depth.gain.value = 0.3; lfo.connect(depth); depth.connect(trem.gain);
+    lfo.frequency.value = flutter; depth.gain.value = 0.3; lfo.connect(depth); depth.connect(trem.gain);
     [base, base * 1.02].forEach((f) => {
       const o = ctx.createOscillator(); o.type = "sawtooth";
-      o.frequency.setValueAtTime(f, t); o.frequency.linearRampToValueAtTime(f * 1.18, t + d * 0.4); o.frequency.linearRampToValueAtTime(f * 0.92, t + d);
+      o.frequency.setValueAtTime(f, t); o.frequency.linearRampToValueAtTime(f * up, t + d * 0.4); o.frequency.linearRampToValueAtTime(f * down, t + d);
       o.connect(trem); o.start(t); o.stop(t + d + 0.3);
     });
-    trem.connect(lp); lp.connect(g); g.connect(panner(Math.max(-1, Math.min(1, pan || 0))));
+    trem.connect(lp); lp.connect(g); g.connect(panner(pan));
     lfo.start(t); lfo.stop(t + d + 0.3);
+  }
+  window.gardenBuzz = function (pan, variant) {
+    if (!on || !ctx) return;
+    const t = ctx.currentTime + 0.01, p = Math.max(-1, Math.min(1, pan || 0));
+    const v = (variant || 0) % 3;
+    if (v === 0) buzz(t, rand(0.45, 0.7), rand(210, 250), 1.18, 0.92, 0.035, 28, p);        // zips up and away
+    else if (v === 1) buzz(t, rand(0.7, 0.95), rand(165, 190), 1.05, 0.78, 0.032, 22, p);   // lower, droning off
+    else { buzz(t, 0.22, rand(250, 280), 1.1, 1.0, 0.03, 32, p); buzz(t + 0.3, 0.28, rand(260, 290), 1.15, 0.95, 0.03, 32, p); } // quick double buzz
   };
 
   btn.addEventListener("click", () => (on ? stop() : start()));

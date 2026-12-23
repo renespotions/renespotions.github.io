@@ -302,3 +302,9 @@ html:lang(zh-Hant) em, html:lang(zh-Hant) .order-note { font-style: normal; }
 .hero-logo:hover { transform: translateY(-4px) scale(1.07); box-shadow: 0 16px 34px rgba(62,74,53,.22); }
 .brand:hover .brand-logo { transform: scale(1.12) rotate(-4deg); }
 @media (prefers-reduced-motion: reduce) { .hero-logo:hover, .brand:hover .brand-logo { transform: none; } }
+
+/* bird flying past (garden-interact.js) */
+.flybird { position: absolute; left: 0; width: 46px; z-index: 2; pointer-events: none; opacity: .85; }
+.flybird-inner { display: block; }
+.flybird svg { width: 100%; height: auto; display: block; overflow: visible; }
+.garden-about .flybird svg path { fill: #e9e2d2; }

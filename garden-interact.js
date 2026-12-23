@@ -162,7 +162,9 @@
     pl.querySelector("svg").animate([{ rotate: "0deg" }, { rotate: deg + "deg" }, { rotate: "0deg" }], { duration: 1100, easing: "ease-in-out" });
   }
 
-  function sound(kind, x, strength) { if (window.gardenSound) window.gardenSound(kind, (x / window.innerWidth) * 2 - 1, strength); }
+  function sound(kind, x, strength, variant) { if (window.gardenSound) window.gardenSound(kind, (x / window.innerWidth) * 2 - 1, strength, variant); }
+  // every object cycles through its three sound variations
+  function nextVariant(el) { el._sv = el._sv == null ? 0 : (el._sv + 1) % 3; return el._sv; }
 
   // ---------- hover / brush ----------
   const plants = () => [...document.querySelectorAll(".garden.in-view .pl")];
@@ -190,7 +192,7 @@
       if (hit(pl, px, py, 6) && (!pl._next || now > pl._next)) {
         pl._next = now + rand(900, 1500);
         (REACT[pl.dataset.kind] || REACT.leafy)(pl, false);
-        sound(pl.dataset.sound || pl.dataset.kind, r.left + r.width / 2, 0.5);
+        sound(pl.dataset.sound || pl.dataset.kind, r.left + r.width / 2, 0.5, nextVariant(pl));
       }
     });
 
@@ -201,7 +203,7 @@
       if (dist < 110) {
         const k = 100 / (dist || 1);
         bee._fleeing = true;
-        if (window.gardenBuzz) window.gardenBuzz((r.left + r.width / 2) / window.innerWidth * 2 - 1);
+        if (window.gardenBuzz) window.gardenBuzz((r.left + r.width / 2) / window.innerWidth * 2 - 1, nextVariant(bee));
         bee.style.translate = `${(dx * k).toFixed(0)}px ${(dy * k - 30).toFixed(0)}px`;
         bee.querySelector(".bee-flip").animate([{ rotate: "0deg" }, { rotate: "-35deg" }, { rotate: "20deg" }, { rotate: "-10deg" }, { rotate: "0deg" }],
                                                { duration: 900, easing: "ease-out" });
@@ -223,8 +225,8 @@
   document.addEventListener("click", (e) => {
     if (e.target.closest("a, button, .card, input, textarea")) return;
     const target = plants().find((pl) => hit(pl, e.clientX, e.clientY, 10));
-    if (target) { (REACT[target.dataset.kind] || REACT.leafy)(target, true); sound(target.dataset.sound || target.dataset.kind, e.clientX, 1); }
-    else { sound("background", e.clientX, 0.7); }
+    if (target) { (REACT[target.dataset.kind] || REACT.leafy)(target, true); sound(target.dataset.sound || target.dataset.kind, e.clientX, 1, nextVariant(target)); }
+    else { sound("background", e.clientX, 0.7, nextVariant(document.body)); }
     if (!target) for (let i = 0; i < 6; i++) fall(e.pageX + rand(-12, 12), e.pageY + rand(-10, 10), "petal", pick(BURST), { dist: rand(80, 160), wind: rand(-60, 60) });
   });
 
@@ -265,7 +267,7 @@
     });
     pls.filter((pl) => pl.dataset.kind === "chime").forEach((pl) => {
       const r = pl.querySelector("svg").getBoundingClientRect(), x = (r.left + r.width / 2 - sr.left) / W, wait = (dir > 0 ? x : 1 - x) * 1400;
-      setTimeout(() => { swingChime(pl, 0.5); sound("chime", r.left + r.width / 2, 0.35); }, wait + 300);
+      setTimeout(() => { swingChime(pl, 0.5); sound("chime", r.left + r.width / 2, 0.35, nextVariant(pl)); }, wait + 300);
     });
     const shedders = pls.filter((pl) => ["flowers", "leafy", "lavender"].includes(pl.dataset.kind));
     for (let i = 0; i < Math.min(3, shedders.length); i++) {
@@ -284,5 +286,44 @@
     }, rand(9000, 16000));
   }
   scheduleBreeze();
+
+  // ---------- a bird flying past (rare) ----------
+  const BIRD_SVG = '<svg viewBox="0 0 60 40" aria-hidden="true">' +
+    '<g class="bird-wing"><path d="M28 20 Q18 4 4 8 Q16 12 22 22 Z" fill="#4a5244">' +
+      '<animateTransform attributeName="transform" type="rotate" values="-28 26 20;30 26 20;-28 26 20" dur="0.42s" repeatCount="indefinite"/></path></g>' +
+    '<path d="M14 22 Q24 16 38 18 Q48 17 52 21 L58 20 L53 24 Q46 28 34 27 Q22 27 14 22 Z" fill="#3f473a"/>' +
+    '<circle cx="50" cy="20.5" r="1.1" fill="#f3ede2"/>' +
+    '<path d="M12 22 L2 18 L6 23 L2 27 Z" fill="#3f473a"/>' +
+    '<g><path d="M30 20 Q24 2 10 2 Q22 8 26 21 Z" fill="#59624f">' +
+      '<animateTransform attributeName="transform" type="rotate" values="-30 28 20;34 28 20;-30 28 20" dur="0.42s" repeatCount="indefinite"/></path></g>' +
+    '</svg>';
+  function flyBird() {
+    const vh = window.innerHeight;
+    const gardens = [...document.querySelectorAll(".garden.in-view")].filter((gd) => {
+      const r = gd.getBoundingClientRect(); return r.bottom > vh * 0.2 && r.top < vh * 0.8;
+    });
+    if (!gardens.length || document.hidden) return;
+    const gd = pick(gardens), sr = gd.getBoundingClientRect();
+    const visTop = Math.max(0, -sr.top), visBottom = Math.min(sr.height, vh - sr.top);
+    const y = visTop + (visBottom - visTop) * rand(0.12, 0.4), dir = Math.random() < 0.5 ? 1 : -1, W = sr.width;
+    const el = document.createElement("span");
+    el.className = "flybird";
+    el.style.top = y + "px";
+    el.innerHTML = `<span class="flybird-inner" style="transform:scaleX(${dir})">${BIRD_SVG}</span>`;
+    gd.appendChild(el);
+    const start = dir > 0 ? -80 : W + 20, end = dir > 0 ? W + 20 : -80, dur = rand(6500, 9500), kf = [];
+    for (let i = 0; i <= 8; i++) {
+      const t = i / 8;
+      kf.push({ transform: `translate(${start + (end - start) * t}px, ${Math.sin(t * Math.PI * 2.2) * 18 - t * 25}px)` });
+    }
+    el.animate(kf, { duration: dur, easing: "linear", fill: "forwards" }).onfinish = () => el.remove();
+    const pan = dir;                                       // heard on the side it's heading to
+    setTimeout(() => sound("flyby", window.innerWidth * (0.5 + pan * 0.3), 1, Math.floor(rand(0, 3))), dur * 0.35);
+  }
+  function scheduleBird(first) {
+    setTimeout(() => { flyBird(); scheduleBird(false); }, first ? rand(20000, 40000) : rand(55000, 110000));
+  }
+  scheduleBird(true);
+  window.gardenBird = flyBird;
   window.gardenBreeze = () => document.querySelectorAll(".garden.in-view").forEach(breeze);
 })();
