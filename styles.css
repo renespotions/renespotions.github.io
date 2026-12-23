@@ -266,3 +266,25 @@ html:lang(zh-Hant) em, html:lang(zh-Hant) .order-note { font-style: normal; }
 /* Visit counter (visits.js) */
 .visits { margin: .35rem 0 0; font-size: .75rem; letter-spacing: .06em; color: var(--muted); opacity: .8; }
 .visits[hidden] { display: none; }
+
+/* "View in 3D" button + pop-up (viewer3d.js) */
+.view3d {
+  margin-top: .9rem; display: inline-flex; align-items: center; gap: .45rem; cursor: pointer;
+  font: inherit; font-size: .88rem; font-weight: 600; color: var(--forest);
+  background: transparent; border: 1px solid var(--sage); border-radius: 999px; padding: .4rem .95rem;
+  transition: background .2s, color .2s;
+}
+.view3d svg { width: 17px; height: 17px; }
+.view3d:hover, .view3d:focus-visible { background: var(--sage); color: #fff; outline: none; }
+.v3d-modal { position: fixed; inset: 0; z-index: 200; display: grid; place-items: center; padding: 1rem;
+  background: rgba(47, 42, 36, .55); backdrop-filter: blur(4px); }
+.v3d-modal[hidden] { display: none; }
+.v3d-box { position: relative; width: min(760px, 100%); max-height: 100%; border-radius: 20px; text-align: center;
+  background: radial-gradient(circle at 50% 40%, #fdfaf4, #efe7d8 75%); box-shadow: 0 24px 60px rgba(0,0,0,.3); padding: 1.2rem 1rem 1rem; }
+.v3d-title { margin: .2rem 2.5rem 0; font-size: clamp(1.3rem, 3.5vw, 1.8rem); }
+.v3d-hint { margin: .2rem 0 0; font-size: .85rem; color: var(--muted); }
+.v3d-canvas { display: block; width: 100%; height: min(70vh, 560px); cursor: grab; }
+.v3d-canvas:active { cursor: grabbing; }
+.v3d-close { position: absolute; top: .6rem; right: .7rem; width: 38px; height: 38px; border-radius: 50%; cursor: pointer;
+  border: 1px solid var(--line); background: var(--paper); color: var(--ink); font-size: 1.5rem; line-height: 1; }
+.v3d-close:hover { background: var(--sage); color: #fff; }

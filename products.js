@@ -19,6 +19,7 @@ const PRODUCTS = [
     name: "Calendula Rose Facial Moisturizer",
     category: "Face & Body",
     image: "images/calendula-rose-moisturizer.jpg",
+    model3d: "calendula-rose",   // 3D model in viewer3d.js
     description:
       "A gentle, nourishing cream for face and body. Soothing calendula and fragrant rose water leave skin soft, calm and hydrated.",
     ingredients:
@@ -33,6 +34,7 @@ const PRODUCTS = [
     name: "Lemon Aloe Honey Facial Moisturizer",
     category: "Face & Body",
     image: "images/lemon-aloe-honey-moisturizer-2.jpg",
+    model3d: "lemon-aloe-honey",   // 3D model in viewer3d.js
     description:
       "A bright, refreshing cream made with freshly harvested aloe vera from our own plants, raw manuka honey and a touch of organic lemon to leave skin soft, smooth and glowing.",
     ingredients:
@@ -47,6 +49,7 @@ const PRODUCTS = [
     name: "Tallow Moisturizing Balm with Sunscreen",
     category: "Sun Care",
     image: "images/tallow-balm-2.jpg",
+    model3d: "tallow-balm",   // 3D model in viewer3d.js
     description:
       "A rich, deeply nourishing balm made with grass-fed beef tallow and organic virgin coconut oil, with non-nano zinc oxide for everyday sun protection (estimated SPF 30).",
     ingredients:
@@ -61,6 +64,7 @@ const PRODUCTS = [
     name: "Aloe Mint After Sun Lotion",
     category: "Sun Care",
     image: "images/aloe-mint-after-sun.jpg",
+    model3d: "aloe-mint",   // 3D model in viewer3d.js
     description:
       "A cool, soothing lotion for sun-kissed skin, made with fresh aloe from our garden and refreshing spearmint. Comes in a refillable airless pump bottle.",
     ingredients:
@@ -75,6 +79,7 @@ const PRODUCTS = [
     name: "Lip Moisturizer",
     category: "Lips",
     image: "images/lip-moisturizer.jpg",
+    model3d: "lip-moisturizer",   // 3D model in viewer3d.js
     description:
       "A rich, silky balm that keeps lips soft and protected all day, made with aloe and a blend of nourishing plant oils and butters.",
     ingredients:

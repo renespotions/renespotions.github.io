@@ -41,6 +41,7 @@
           <h3>${escapeHTML(field(p, "name"))}</h3>
           <p>${escapeHTML(field(p, "description"))}</p>
           ${p.ingredients ? `<p class="ingredients"><strong>${escapeHTML(t("ingredients"))}</strong> ${escapeHTML(field(p, "ingredients"))}</p>` : ""}
+          ${p.model3d && window.PRODUCTS_3D && PRODUCTS_3D[p.model3d] ? `<button type="button" class="view3d" data-model="${escapeHTML(p.model3d)}" data-name="${escapeHTML(field(p, "name"))}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l8.5 4.9v10.2L12 22l-8.5-4.9V6.9z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M3.5 6.9L12 11.8l8.5-4.9M12 11.8V22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>${escapeHTML(t("view3d"))}</button>` : ""}
         </div>
       </article>`).join("");
   }
@@ -56,6 +57,37 @@
     filters.innerHTML = ["All", ...cats]
       .map((c) => `<button type="button" class="${c === currentCat ? "active" : ""}" data-cat="${escapeHTML(c)}">${escapeHTML(label(c))}</button>`)
       .join("");
+  }
+
+  // ---------- 3D viewer pop-up ----------
+  const modal = document.getElementById("viewer3d");
+  let viewer = null, lastFocus = null;
+  function open3d(key, name) {
+    if (!window.Viewer3D || !modal) return;
+    lastFocus = document.activeElement;
+    modal.querySelector(".v3d-title").textContent = name;
+    modal.querySelector(".v3d-hint").textContent = t("hint3d");
+    modal.querySelector(".v3d-close").setAttribute("aria-label", t("close"));
+    const old = modal.querySelector("canvas"), cv = document.createElement("canvas");
+    cv.className = "v3d-canvas"; cv.setAttribute("aria-label", name);
+    old.replaceWith(cv);
+    modal.hidden = false; document.body.style.overflow = "hidden";
+    requestAnimationFrame(() => { viewer = Viewer3D.mount(cv, PRODUCTS_3D[key]); });
+    modal.querySelector(".v3d-close").focus();
+  }
+  function close3d() {
+    if (!modal || modal.hidden) return;
+    if (viewer) { viewer.stop(); viewer = null; }
+    modal.hidden = true; document.body.style.overflow = "";
+    if (lastFocus) lastFocus.focus();
+  }
+  grid.addEventListener("click", (e) => {
+    const b = e.target.closest(".view3d");
+    if (b) open3d(b.dataset.model, b.dataset.name);
+  });
+  if (modal) {
+    modal.addEventListener("click", (e) => { if (e.target === modal || e.target.closest(".v3d-close")) close3d(); });
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape") close3d(); });
   }
 
   filters.addEventListener("click", (e) => {

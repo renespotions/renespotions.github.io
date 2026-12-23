@@ -1,4 +1,4 @@
-// Optional relaxing garden sounds: wind chimes and random bird calls.
+// Optional relaxing garden sounds: random bird calls, soft crickets and little breezes that come and go.
 // Everything is generated in the browser (no audio files). Off until the visitor taps the speaker.
 // To remove the feature entirely, delete the <script src="ambience.js"> line in index.html.
 (function () {
@@ -41,7 +41,7 @@
 
   }
 
-  // Wind chimes: soft bell tones from a pentatonic scale, slightly inharmonic, long decay.
+  // Soft bell tone, now used only when a visitor taps the garden (no background chimes).
   const SCALE = [1046.5, 1174.7, 1318.5, 1568.0, 1760.0, 2093.0];
   function bell(freq, when, vol) {
     const out = panner(rand(-0.7, 0.7));
@@ -54,12 +54,7 @@
       o.connect(g); g.connect(out); o.start(when); o.stop(when + 5);
     });
   }
-  function chimes() {
-    if (!on) return;
-    const t = ctx.currentTime + 0.05, n = Math.random() < 0.6 ? 1 : Math.floor(rand(2, 4));
-    for (let i = 0; i < n; i++) bell(SCALE[Math.floor(Math.random() * SCALE.length)], t + i * rand(0.18, 0.6), rand(0.025, 0.05));
-    later(chimes, rand(3, 8));
-  }
+
 
   // Birds: a few different calls, from random directions, at random times.
   function note(out, t, f0, f1, d, vol) {
@@ -107,13 +102,56 @@
     later(bird, rand(4, 13));
   }
 
+
+  // Crickets: short soft bursts of high pulsed chirps, now and then.
+  function crickets() {
+    if (!on) return;
+    const out = panner(rand(-0.9, 0.9)), f = rand(4200, 5200), vol = rand(0.004, 0.008);
+    let t = ctx.currentTime + 0.05;
+    const groups = Math.floor(rand(2, 6));
+    for (let g = 0; g < groups; g++) {
+      for (let p = 0; p < 3; p++) {            // each chirp = 3 quick pulses
+        const o = ctx.createOscillator(), gn = ctx.createGain();
+        o.type = "sine"; o.frequency.value = f;
+        gn.gain.setValueAtTime(0, t); gn.gain.linearRampToValueAtTime(vol, t + 0.006); gn.gain.linearRampToValueAtTime(0, t + 0.022);
+        o.connect(gn); gn.connect(out); o.start(t); o.stop(t + 0.03);
+        t += 0.032;
+      }
+      t += rand(0.35, 0.6);
+    }
+    later(crickets, rand(6, 16));
+  }
+
+  // Little breezes: a soft whoosh of filtered noise that swells and fades.
+  let noiseBuf = null;
+  function breeze() {
+    if (!on) return;
+    if (!noiseBuf) {
+      const len = ctx.sampleRate * 4; noiseBuf = ctx.createBuffer(1, len, ctx.sampleRate);
+      const d = noiseBuf.getChannelData(0); let last = 0;
+      for (let i = 0; i < len; i++) { last = (last + 0.02 * (Math.random() * 2 - 1)) / 1.02; d[i] = last * 3.5; }
+    }
+    const src = ctx.createBufferSource(); src.buffer = noiseBuf; src.loop = true;
+    const bp = ctx.createBiquadFilter(); bp.type = "bandpass"; bp.Q.value = 0.7;
+    const g = ctx.createGain(), t = ctx.currentTime, d = rand(2.5, 5), peak = rand(0.25, 0.5);
+    bp.frequency.setValueAtTime(rand(300, 450), t);
+    bp.frequency.linearRampToValueAtTime(rand(600, 950), t + d * 0.5);
+    bp.frequency.linearRampToValueAtTime(rand(300, 450), t + d);
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(peak, t + d * 0.45);
+    g.gain.linearRampToValueAtTime(0, t + d);
+    src.connect(bp); bp.connect(g); g.connect(panner(rand(-0.6, 0.6)));
+    src.start(t, Math.random() * 3); src.stop(t + d + 0.1);
+    later(breeze, rand(10, 22));
+  }
+
   function start() {
     if (!ctx) build();
     ctx.resume();
     on = true; updateButton();
     master.gain.cancelScheduledValues(ctx.currentTime);
     master.gain.setTargetAtTime(1.0, ctx.currentTime, 0.8);   // gentle fade in
-    later(chimes, 0.8); later(bird, rand(2, 5));
+    later(bird, rand(1.5, 4)); later(crickets, rand(3, 7)); later(breeze, rand(4, 9));
   }
   function stop() {
     on = false; updateButton();
@@ -132,7 +170,7 @@
   document.addEventListener("visibilitychange", () => {
     if (!ctx) return;
     if (document.hidden) { timers.forEach(clearTimeout); timers.length = 0; ctx.suspend(); }
-    else if (on) { ctx.resume(); later(chimes, 1); later(bird, 5); }
+    else if (on) { ctx.resume(); later(bird, 3); later(crickets, 6); later(breeze, 8); }
   });
   new MutationObserver(updateButton).observe(document.documentElement, { attributes: true, attributeFilter: ["lang"] });
   updateButton();
