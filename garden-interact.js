@@ -86,13 +86,19 @@
     },
     lemon(pl, strong) {
       pl.querySelectorAll(".fruit").forEach((f, i) => {
+        if (f._gone) return;
         f.style.transformOrigin = "50% -40%";
         f.animate([{ transform: "rotate(0deg)" }, { transform: `rotate(${strong ? 22 : 13}deg)` }, { transform: "rotate(-10deg)" },
                    { transform: "rotate(5deg)" }, { transform: "rotate(-2deg)" }, { transform: "rotate(0deg)" }],
                   { duration: 1800, delay: i * 120, easing: "ease-out" });
       });
-      if (strong) REACT.leafy(pl, false);
+      if (strong) {
+        const ripe = [...pl.querySelectorAll(".fruit")].filter((f) => !f._gone);
+        if (ripe.length) dropLemon(pl, pick(ripe));
+        REACT.leafy(pl, false);
+      }
     },
+    chime(pl, strong) { swingChime(pl, strong ? 1 : 0.45); },
     aloe(pl, strong) {
       const blades = [...pl.querySelectorAll(".blade")];
       for (let i = 0; i < (strong ? 2 : 1); i++) {
@@ -108,6 +114,46 @@
       if (head && (strong || Math.random() < 0.4)) { const p = page(head.getBoundingClientRect()); fall(p.x, p.y, "petal", "#ffffff"); }
     },
   };
+
+  // A lemon falls, bounces once, rolls a little and fades; a new one grows back later.
+  function dropLemon(pl, fruit) {
+    const r = fruit.getBoundingClientRect(), sec = pl.closest("section").getBoundingClientRect();
+    fruit._gone = true; fruit.style.visibility = "hidden";
+    const D = Math.max(120, sec.bottom - (r.top + r.height / 2) - 22), dx = rand(-40, 40), rot = rand(-200, 200);
+    const el = document.createElement("span");
+    el.className = "bit";
+    el.style.cssText = `left:${r.left + window.scrollX}px;top:${r.top + window.scrollY}px;width:${r.width}px;height:${r.height}px`;
+    el.innerHTML = '<svg viewBox="0 0 20 26"><ellipse cx="10" cy="13" rx="9" ry="12" fill="rgba(247,214,70,.95)" stroke="#c9a227" stroke-width="1"/><ellipse cx="7" cy="9" rx="2.2" ry="3.5" fill="#fff6c0" opacity=".7"/></svg>';
+    document.body.appendChild(el);
+    const dur = 900 + D * 1.1;
+    el.animate([
+      { transform: "translate(0,0) rotate(0deg)", offset: 0, easing: "cubic-bezier(.45,0,1,1)" },
+      { transform: `translate(${dx * 0.6}px,${D}px) rotate(${rot}deg)`, offset: 0.6, easing: "cubic-bezier(0,0,.35,1)" },
+      { transform: `translate(${dx * 0.85}px,${D - 34}px) rotate(${rot * 1.2}deg)`, offset: 0.72, easing: "cubic-bezier(.6,0,1,1)" },
+      { transform: `translate(${dx}px,${D}px) rotate(${rot * 1.4}deg)`, offset: 0.84 },
+      { transform: `translate(${dx + 40 * Math.sign(dx || 1)}px,${D}px) rotate(${rot * 1.4 + 160 * Math.sign(dx || 1)}deg)`, opacity: 1, offset: 0.95 },
+      { transform: `translate(${dx + 44 * Math.sign(dx || 1)}px,${D}px) rotate(${rot * 1.4 + 170 * Math.sign(dx || 1)}deg)`, opacity: 0, offset: 1 },
+    ], { duration: dur, fill: "forwards" }).onfinish = () => el.remove();
+    const x = r.left + r.width / 2;
+    setTimeout(() => sound("thud", x, 1), dur * 0.6);
+    setTimeout(() => sound("thud", x, 0.35), dur * 0.84);
+    setTimeout(() => {                                   // a new lemon grows back
+      fruit.style.visibility = "";
+      fruit.animate([{ transform: "scale(0.2)", opacity: 0 }, { transform: "scale(1)", opacity: 1 }], { duration: 1200, easing: "cubic-bezier(.2,.7,.3,1)" });
+      fruit._gone = false;
+    }, 7000 + rand(0, 3000));
+  }
+
+  // Wind chime: each tube swings on its string, a little out of step with the others.
+  function swingChime(pl, k) {
+    pl.querySelectorAll(".tube").forEach((tb, i) => {
+      const a = (rand(6, 14) * k) * (i % 2 ? -1 : 1);
+      tb.animate([{ transform: "rotate(0deg)" }, { transform: `rotate(${a}deg)` }, { transform: `rotate(${-a * 0.7}deg)` },
+                  { transform: `rotate(${a * 0.4}deg)` }, { transform: `rotate(${-a * 0.15}deg)` }, { transform: "rotate(0deg)" }],
+                 { duration: 1600 + rand(0, 700), delay: i * 40, easing: "ease-out" });
+    });
+  }
+
   function rustle(pl, deg) {
     pl.querySelector("svg").animate([{ rotate: "0deg" }, { rotate: deg + "deg" }, { rotate: -deg * 0.8 + "deg" }, { rotate: deg * 0.4 + "deg" }, { rotate: "0deg" }],
                                     { duration: 900, easing: "ease-out" });
@@ -144,7 +190,7 @@
       if (hit(pl, px, py, 6) && (!pl._next || now > pl._next)) {
         pl._next = now + rand(900, 1500);
         (REACT[pl.dataset.kind] || REACT.leafy)(pl, false);
-        sound(pl.dataset.kind, r.left + r.width / 2, 0.4);
+        sound(pl.dataset.kind, r.left + r.width / 2, 0.6);
       }
     });
 
@@ -216,6 +262,10 @@
       if (pl.classList.contains("mirror")) a = -a;
       svgEl.animate([{ rotate: "0deg" }, { rotate: a + "deg" }, { rotate: -a * 0.3 + "deg" }, { rotate: "0deg" }],
                     { duration: 2400, delay: wait, easing: "ease-in-out" });
+    });
+    pls.filter((pl) => pl.dataset.kind === "chime").forEach((pl) => {
+      const r = pl.querySelector("svg").getBoundingClientRect(), x = (r.left + r.width / 2 - sr.left) / W, wait = (dir > 0 ? x : 1 - x) * 1400;
+      setTimeout(() => { swingChime(pl, 0.5); sound("chime", r.left + r.width / 2, 0.35); }, wait + 300);
     });
     const shedders = pls.filter((pl) => ["flowers", "leafy", "lavender"].includes(pl.dataset.kind));
     for (let i = 0; i < Math.min(3, shedders.length); i++) {

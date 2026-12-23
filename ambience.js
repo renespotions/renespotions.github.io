@@ -1,5 +1,6 @@
 // Optional relaxing garden sounds: random bird calls, soft crickets and little breezes that come and go,
-// plus a different little sound for each plant you touch (rustling leaves, falling petals, dewdrops…).
+// plus a different little sound for each plant you touch (rustling leaves, falling petals, dewdrops…),
+// wind-chime bells when you click the chime or the background, and a thud when a lemon drops.
 // Everything is generated in the browser (no audio files). Off until the visitor taps the speaker.
 // To remove the feature entirely, delete the <script src="ambience.js"> line in index.html.
 (function () {
@@ -172,33 +173,52 @@
     g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + 0.004); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     o.connect(g); g.connect(out); o.start(t); o.stop(t + dur + 0.02);
   }
+  // bell tone for chimes: pentatonic, slightly inharmonic, long gentle decay
+  const SCALE = [1046.5, 1174.7, 1318.5, 1568.0, 1760.0, 2093.0, 2349.3];
+  function bell(out, freq, when, vol) {
+    [[1, 1], [2.76, 0.35], [5.4, 0.12]].forEach(([mult, amp]) => {
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = "sine"; o.frequency.value = freq * mult;
+      g.gain.setValueAtTime(0, when);
+      g.gain.linearRampToValueAtTime(vol * amp, when + 0.006);
+      g.gain.exponentialRampToValueAtTime(0.0001, when + rand(2.5, 4.5) / Math.pow(mult, 0.3));
+      o.connect(g); g.connect(out); o.start(when); o.stop(when + 5);
+    });
+  }
   const SFX = {
+    chime(out, t, k) {                        // a clicked chime: a short cascade of bells
+      const n = k > 0.8 ? Math.floor(rand(3, 6)) : Math.floor(rand(1, 3));
+      for (let i = 0; i < n; i++) bell(out, SCALE[Math.floor(Math.random() * SCALE.length)], t + i * rand(0.09, 0.28), rand(0.04, 0.07) * (0.5 + 0.5 * k));
+    },
     rustle(out, t, k) {                       // leaves: a crisp crackle of many tiny grains
-      const n = Math.round(10 + 10 * k);
-      for (let i = 0; i < n; i++) grain(out, t + rand(0, 0.32 + 0.25 * k), rand(0.015, 0.045), rand(2200, 4800), 0.9, rand(0.05, 0.12) * (0.5 + k * 0.5));
-      grain(out, t, 0.3 + 0.2 * k, 2600, 0.5, 0.025 * k);
+      const n = Math.round(12 + 12 * k);
+      for (let i = 0; i < n; i++) grain(out, t + rand(0, 0.32 + 0.25 * k), rand(0.018, 0.05), rand(2000, 4600), 0.9, rand(0.16, 0.32) * (0.5 + k * 0.5));
+      grain(out, t, 0.32 + 0.2 * k, 2600, 0.5, 0.08 * k);
     },
     grass(out, t, k) {                        // grass: a softer, lower swish
-      for (let i = 0; i < 8; i++) grain(out, t + rand(0, 0.22), rand(0.03, 0.08), rand(1400, 2600), 0.7, rand(0.04, 0.08) * (0.5 + k * 0.5));
+      for (let i = 0; i < 10; i++) grain(out, t + rand(0, 0.24), rand(0.03, 0.09), rand(1300, 2500), 0.7, rand(0.12, 0.22) * (0.5 + k * 0.5));
     },
-    petals(out, t, k) {                       // petals: an airy hush with a couple of feather-light ticks
-      grain(out, t, 0.35 + 0.15 * k, 6500, 0.4, 0.04 * (0.5 + k * 0.5), "highpass");
-      for (let i = 0; i < 2 + Math.round(k * 2); i++) tone(out, t + rand(0.05, 0.4), rand(2800, 3800), rand(2600, 3400), 0.05, 0.012);
+    petals(out, t, k) {                       // petals: an airy hush with a few feather-light ticks
+      grain(out, t, 0.4 + 0.15 * k, 6000, 0.4, 0.12 * (0.5 + k * 0.5), "highpass");
+      for (let i = 0; i < 2 + Math.round(k * 3); i++) tone(out, t + rand(0.05, 0.45), rand(2800, 3800), rand(2600, 3400), 0.06, 0.04);
     },
     buds(out, t, k) {                         // lavender buds: little seeds pattering down
       let tt = t;
-      for (let i = 0; i < 6 + Math.round(k * 5); i++) { grain(out, tt, 0.012, rand(5000, 7500), 1.5, rand(0.06, 0.11) * (1 - i * 0.05)); tt += rand(0.03, 0.09); }
+      for (let i = 0; i < 7 + Math.round(k * 6); i++) { grain(out, tt, 0.014, rand(4500, 7000), 1.4, rand(0.18, 0.3) * (1 - i * 0.045)); tt += rand(0.03, 0.09); }
     },
-    drop(out, t, k) {                         // aloe dewdrop: a soft "plip"
-      tone(out, t, 850, 1700, 0.09, 0.05 * (0.6 + 0.4 * k));
-      if (k > 0.6) tone(out, t + 0.16, 1100, 2000, 0.07, 0.025);
+    drop(out, t, k) {                         // aloe dewdrop: a "plip"
+      tone(out, t, 850, 1700, 0.1, 0.14 * (0.6 + 0.4 * k));
+      if (k > 0.6) tone(out, t + 0.16, 1100, 2000, 0.08, 0.07);
     },
-    lemon(out, t, k) {                        // lemons: a soft wooden knock, then a little leaf rustle
-      tone(out, t, 240, 200, 0.22, 0.07 * (0.6 + 0.4 * k)); tone(out, t, 480, 420, 0.12, 0.02, "triangle");
-      SFX.rustle(out, t + 0.05, 0.3);
+    lemon(out, t, k) {                        // lemons: a wooden knock, then a little leaf rustle
+      tone(out, t, 240, 200, 0.24, 0.18 * (0.6 + 0.4 * k)); tone(out, t, 480, 420, 0.13, 0.06, "triangle");
+      SFX.rustle(out, t + 0.05, 0.35);
+    },
+    thud(out, t, k) {                         // a lemon landing on the ground
+      tone(out, t, 140, 70, 0.22, 0.24 * (0.6 + 0.4 * k)); grain(out, t, 0.09, 380, 0.8, 0.18, "lowpass");
     },
   };
-  const KIND_SFX = { leafy: "rustle", grass: "grass", flowers: "petals", lavender: "buds", aloe: "drop", lemon: "lemon", background: "petals" };
+  const KIND_SFX = { leafy: "rustle", grass: "grass", flowers: "petals", lavender: "buds", aloe: "drop", lemon: "lemon", chime: "chime", thud: "thud", background: "chime" };
   // called by garden-interact.js; strength 0..1 (brushing past is softer than a tap)
   window.gardenSound = function (kind, pan, strength) {
     if (!on || !ctx) return;

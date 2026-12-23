@@ -201,6 +201,23 @@ def tuft(kind, d=0.3, dur=7):
         b += [st.path(), daisy(34, 10, 9, d+0.8)]
     return svg("0 0 60 62", "".join(b), dur=dur, delay=-d*3, big=True)
 
+def wind_chime():
+    """Hanging wind chime: cord, wooden top, five metal tubes on strings, clapper and a leaf-shaped sail.
+    Each tube is its own group so the interaction script can swing them separately."""
+    b = ['<path class="cord" d="M60 0L60 34"/>', '<path class="cord" d="M60 34L30 46M60 34L90 46"/>',
+         '<ellipse class="chime-top" cx="60" cy="48" rx="34" ry="6"/>']
+    tubes = [(32, 96), (46, 120), (60, 140), (74, 112), (88, 88)]
+    for i, (x, L) in enumerate(tubes):
+        top = 70 + (i % 2) * 6
+        b.append(f'<g class="tube" style="transform-origin:{x}px 50px;animation-delay:{0.4+i*0.12:.2f}s">'
+                 f'<path class="cord" d="M{x} 50L{x} {top}"/>'
+                 f'<rect class="tube-body" x="{x-4}" y="{top}" width="8" height="{L}" rx="3"/>'
+                 f'<path class="tube-shine" d="M{x-1.5} {top+4}L{x-1.5} {top+L-6}"/></g>')
+    b.append('<g class="tube clapper" style="transform-origin:60px 50px">'
+             '<path class="cord" d="M60 50L60 250"/><ellipse class="chime-top" cx="60" cy="168" rx="9" ry="3.5"/>'
+             '<path class="leaf sail" d="M60 250Q76 268 60 296Q44 268 60 250Z"/></g>')
+    return svg("0 0 120 300", "".join(b), sway="top", dur=7, delay=-2)
+
 # ---------- moving extras ----------
 def bee(left, top, route, dur, delay, size=32):
     wing = lambda cx, cy, a0, a1, o: (f'<ellipse cx="{cx}" cy="{cy}" rx="4.2" ry="2.8" class="wing" opacity="{o}">'
@@ -239,6 +256,7 @@ blocks = {
     + wrap("pl-bottom", at("right:27%", "clamp(30px, 3vw, 44px)"), tuft("sprout", 0.7, 8), "grass")
     + wrap("pl-bottom", at("right:clamp(20px, 7vw, 130px)", "clamp(190px, 25vw, 300px)", 3), climbing_vine(), "leafy")
     + wrap("pl-top", "left:clamp(140px, 28vw, 480px);height:clamp(130px, 16vw, 220px)", heart_vine(), "leafy")
+    + wrap("pl-top", "right:clamp(90px, 15vw, 280px);height:clamp(170px, 21vw, 290px)", wind_chime(), "chime")
     + drift([(8,21,0,15,'leaf'),(24,25,-9,11,'pink'),(41,23,-4,11,'white'),(58,27,-14,12,'clay'),(73,22,-7,14,'leaf'),(90,26,-18,11,'gold')])
     + bee(22, 50, "a", 18, 0, 34) + bee(68, 24, "b", 22, -8, 30),
   "products":
@@ -246,7 +264,7 @@ blocks = {
     + wrap("pl-side mirror", "right:0;top:38%;height:clamp(140px, 15vw, 210px)", spray_rose(), "flowers")
     + wrap("pl-side", "left:0;top:63%;height:clamp(120px, 13vw, 180px)", spray_rose(), "flowers")
     + wrap("pl-bottom", at("left:clamp(0px, 0.5vw, 10px)", "clamp(170px, 20vw, 260px)", -3), fern(), "leafy")
-    + wrap("pl-bottom", at("right:clamp(4px, 2vw, 30px)", "clamp(130px, 15vw, 200px)", 4), lavender(), "lavender")
+    + wrap("pl-bottom", at("right:clamp(50px, 7.5vw, 125px)", "clamp(130px, 15vw, 200px)", 4), lavender(), "lavender")
     + drift([(6,30,-3,12,'white'),(30,34,-17,11,'lav'),(70,32,-8,12,'pink'),(94,29,-22,13,'leaf')])
     + bee(4, 7, "b", 21, -4, 30) + bee(84, 74, "a", 24, -13, 28),
   "about":
