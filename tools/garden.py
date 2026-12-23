@@ -81,8 +81,9 @@ def svg(vb, body, sway="bottom", dur=9, delay=0, big=False):
     return (f'<svg class="{cls}" style="animation-duration:{dur}s;animation-delay:{delay}s" viewBox="{vb}" '
             f'aria-hidden="true" focusable="false">{body}</svg>')
 
-def wrap(cls, style, inner, kind):
-    return f'<span class="pl {cls}" data-kind="{kind}" style="{style}">{inner}</span>'
+def wrap(cls, style, inner, kind, snd=None):
+    """kind = how the plant reacts (garden-interact.js); snd = which sound it makes (ambience.js)."""
+    return f'<span class="pl {cls}" data-kind="{kind}" data-sound="{snd or kind}" style="{style}">{inner}</span>'
 
 # ---------- plants ----------
 def climbing_vine():
@@ -250,35 +251,35 @@ def at(pos, height, tilt=0):
 
 blocks = {
   "hero":
-      wrap("pl-bottom", at("left:clamp(0px, 1.5vw, 30px)", "clamp(220px, 33vw, 380px)", -2), aloe(), "aloe")
-    + wrap("pl-bottom", at("left:19%", "clamp(42px, 4.4vw, 64px)", -6), tuft("flower", 0.3, 6.5), "grass")
-    + wrap("pl-bottom", at("left:61%", "clamp(34px, 3.4vw, 50px)", 5), tuft("grass", 0.5, 7), "grass")
-    + wrap("pl-bottom", at("right:27%", "clamp(30px, 3vw, 44px)"), tuft("sprout", 0.7, 8), "grass")
-    + wrap("pl-bottom", at("right:clamp(20px, 7vw, 130px)", "clamp(190px, 25vw, 300px)", 3), climbing_vine(), "leafy")
-    + wrap("pl-top", "left:clamp(140px, 28vw, 480px);height:clamp(130px, 16vw, 220px)", heart_vine(), "leafy")
-    + wrap("pl-top", "right:clamp(90px, 15vw, 280px);height:clamp(170px, 21vw, 290px)", wind_chime(), "chime")
+      wrap("pl-bottom", at("left:clamp(0px, 1.5vw, 30px)", "clamp(220px, 33vw, 380px)", -2), aloe(), "aloe", "aloe")
+    + wrap("pl-bottom", at("left:19%", "clamp(42px, 4.4vw, 64px)", -6), tuft("flower", 0.3, 6.5), "grass", "grass")
+    + wrap("pl-bottom", at("left:61%", "clamp(34px, 3.4vw, 50px)", 5), tuft("grass", 0.5, 7), "grass", "grass")
+    + wrap("pl-bottom", at("right:27%", "clamp(30px, 3vw, 44px)"), tuft("sprout", 0.7, 8), "grass", "grass")
+    + wrap("pl-bottom", at("right:clamp(20px, 7vw, 130px)", "clamp(190px, 25vw, 300px)", 3), climbing_vine(), "leafy", "vine")
+    + wrap("pl-top", "left:clamp(140px, 28vw, 480px);height:clamp(130px, 16vw, 220px)", heart_vine(), "leafy", "heart")
+    + wrap("pl-top", "right:clamp(90px, 15vw, 280px);height:clamp(170px, 21vw, 290px)", wind_chime(), "chime", "chime")
     + drift([(8,21,0,15,'leaf'),(24,25,-9,11,'pink'),(41,23,-4,11,'white'),(58,27,-14,12,'clay'),(73,22,-7,14,'leaf'),(90,26,-18,11,'gold')])
     + bee(22, 50, "a", 18, 0, 34) + bee(68, 24, "b", 22, -8, 30),
   "products":
-      wrap("pl-side", "left:0;top:11%;height:clamp(170px, 19vw, 260px)", spray_daisies(), "flowers")
-    + wrap("pl-side mirror", "right:0;top:38%;height:clamp(140px, 15vw, 210px)", spray_rose(), "flowers")
-    + wrap("pl-side", "left:0;top:63%;height:clamp(120px, 13vw, 180px)", spray_rose(), "flowers")
-    + wrap("pl-bottom", at("left:clamp(0px, 0.5vw, 10px)", "clamp(170px, 20vw, 260px)", -3), fern(), "leafy")
-    + wrap("pl-bottom", at("right:clamp(50px, 7.5vw, 125px)", "clamp(130px, 15vw, 200px)", 4), lavender(), "lavender")
+      wrap("pl-side", "left:0;top:11%;height:clamp(170px, 19vw, 260px)", spray_daisies(), "flowers", "daisies")
+    + wrap("pl-side mirror", "right:0;top:38%;height:clamp(140px, 15vw, 210px)", spray_rose(), "flowers", "rose")
+    + wrap("pl-side", "left:0;top:63%;height:clamp(120px, 13vw, 180px)", spray_rose(), "flowers", "rose")
+    + wrap("pl-bottom", at("left:clamp(0px, 0.5vw, 10px)", "clamp(170px, 20vw, 260px)", -3), fern(), "leafy", "fern")
+    + wrap("pl-bottom", at("right:clamp(50px, 7.5vw, 125px)", "clamp(130px, 15vw, 200px)", 4), lavender(), "lavender", "lavender")
     + drift([(6,30,-3,12,'white'),(30,34,-17,11,'lav'),(70,32,-8,12,'pink'),(94,29,-22,13,'leaf')])
     + bee(4, 7, "b", 21, -4, 30) + bee(84, 74, "a", 24, -13, 28),
   "about":
-      wrap("pl-top", "right:clamp(0px, 2vw, 40px);height:clamp(170px, 22vw, 290px)", lemon_branch(), "lemon")
-    + wrap("pl-bottom", at("left:3%", "clamp(36px, 3.6vw, 54px)", -4), tuft("grass", 0.3, 6), "grass")
-    + wrap("pl-bottom", at("left:43%", "clamp(40px, 4vw, 58px)", 3), tuft("flower", 0.5, 8), "grass")
-    + wrap("pl-bottom", at("right:clamp(6px, 2.5vw, 50px)", "clamp(100px, 11vw, 160px)", -3), aloe(), "aloe")
+      wrap("pl-top", "right:clamp(0px, 2vw, 40px);height:clamp(170px, 22vw, 290px)", lemon_branch(), "lemon", "lemon")
+    + wrap("pl-bottom", at("left:3%", "clamp(36px, 3.6vw, 54px)", -4), tuft("grass", 0.3, 6), "grass", "grass")
+    + wrap("pl-bottom", at("left:43%", "clamp(40px, 4vw, 58px)", 3), tuft("flower", 0.5, 8), "grass", "grass")
+    + wrap("pl-bottom", at("right:clamp(6px, 2.5vw, 50px)", "clamp(100px, 11vw, 160px)", -3), aloe(), "aloe", "aloe")
     + drift([(12,20,-2,10,'blossom'),(48,24,-12,11,'blossom'),(84,22,-7,10,'blossom')]),
   "contact":
-      wrap("pl-bottom", at("left:clamp(6px, 3vw, 60px)", "clamp(180px, 22vw, 290px)", -2), calendula(), "flowers")
-    + wrap("pl-bottom", at("left:31%", "clamp(34px, 3.4vw, 50px)", 6), tuft("grass", 0.4, 7), "grass")
-    + wrap("pl-bottom", at("right:30%", "clamp(38px, 3.8vw, 56px)", -5), tuft("flower", 0.6, 6.5), "grass")
-    + wrap("pl-bottom", at("right:clamp(30px, 10vw, 190px)", "clamp(150px, 17vw, 230px)", 3), mint(), "leafy")
-    + wrap("pl-top", "right:clamp(150px, 24vw, 420px);height:clamp(140px, 16vw, 220px)", flowering_vine(), "flowers")
+      wrap("pl-bottom", at("left:clamp(6px, 3vw, 60px)", "clamp(180px, 22vw, 290px)", -2), calendula(), "flowers", "calendula")
+    + wrap("pl-bottom", at("left:31%", "clamp(34px, 3.4vw, 50px)", 6), tuft("grass", 0.4, 7), "grass", "grass")
+    + wrap("pl-bottom", at("right:30%", "clamp(38px, 3.8vw, 56px)", -5), tuft("flower", 0.6, 6.5), "grass", "grass")
+    + wrap("pl-bottom", at("right:clamp(30px, 10vw, 190px)", "clamp(150px, 17vw, 230px)", 3), mint(), "leafy", "mint")
+    + wrap("pl-top", "right:clamp(150px, 24vw, 420px);height:clamp(140px, 16vw, 220px)", flowering_vine(), "flowers", "blossomvine")
     + drift([(16,24,-5,12,'gold'),(40,28,-15,11,'white'),(64,25,-9,12,'clay'),(86,27,-20,11,'leaf')])
     + bee(10, 58, "a", 19, -6, 32),
 }

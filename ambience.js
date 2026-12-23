@@ -1,5 +1,5 @@
 // Optional relaxing garden sounds: random bird calls, soft crickets and little breezes that come and go,
-// plus a different little sound for each plant you touch (rustling leaves, falling petals, dewdrops…),
+// plus a soft, different little sound for each plant you touch (harp plucks, wooden taps, breaths of air, a dewdrop…),
 // wind-chime bells when you click the chime or the background, and a thud when a lemon drops.
 // Everything is generated in the browser (no audio files). Off until the visitor taps the speaker.
 // To remove the feature entirely, delete the <script src="ambience.js"> line in index.html.
@@ -151,28 +151,6 @@
 
 
   // ---------- interaction sounds: each kind of plant has its own ----------
-  let whiteBuf = null;
-  function white() {
-    if (!whiteBuf) {
-      whiteBuf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
-      const d = whiteBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-    }
-    return whiteBuf;
-  }
-  // a tiny burst of filtered noise (the building block for rustles, ticks and swishes)
-  function grain(out, t, dur, freq, q, vol, type) {
-    const src = ctx.createBufferSource(); src.buffer = white();
-    const f = ctx.createBiquadFilter(); f.type = type || "bandpass"; f.frequency.value = freq; f.Q.value = q;
-    const g = ctx.createGain();
-    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + Math.min(0.006, dur / 3)); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    src.connect(f); f.connect(g); g.connect(out); src.start(t, Math.random() * 0.8); src.stop(t + dur + 0.02);
-  }
-  function tone(out, t, f0, f1, dur, vol, type) {
-    const o = ctx.createOscillator(), g = ctx.createGain();
-    o.type = type || "sine"; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur * 0.6);
-    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + 0.004); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    o.connect(g); g.connect(out); o.start(t); o.stop(t + dur + 0.02);
-  }
   // bell tone for chimes: pentatonic, slightly inharmonic, long gentle decay
   const SCALE = [1046.5, 1174.7, 1318.5, 1568.0, 1760.0, 2093.0, 2349.3];
   function bell(out, freq, when, vol) {
@@ -185,47 +163,105 @@
       o.connect(g); g.connect(out); o.start(when); o.stop(when + 5);
     });
   }
+  // smooth, rounded building blocks (no crackly noise grains)
+  let brownBuf = null;
+  function brown() {
+    if (!brownBuf) {
+      const len = ctx.sampleRate * 2; brownBuf = ctx.createBuffer(1, len, ctx.sampleRate);
+      const d = brownBuf.getChannelData(0); let last = 0;
+      for (let i = 0; i < len; i++) { last = (last + 0.02 * (Math.random() * 2 - 1)) / 1.02; d[i] = last * 3.5; }
+    }
+    return brownBuf;
+  }
+  function puff(out, t, dur, freq, vol, q) {     // a soft breath of air that swells and fades
+    const src = ctx.createBufferSource(); src.buffer = brown(); src.loop = true;
+    const f = ctx.createBiquadFilter(); f.type = "bandpass"; f.frequency.value = freq; f.Q.value = q || 0.8;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0, t); g.gain.setTargetAtTime(vol, t, dur * 0.18); g.gain.setTargetAtTime(0, t + dur * 0.4, dur * 0.2);
+    src.connect(f); f.connect(g); g.connect(out); src.start(t, Math.random()); src.stop(t + dur * 1.6);
+  }
+  function pluck(out, t, f, vol, decay, bright) { // kalimba / harp-like note
+    [[1, 1], [2, 0.18 * (bright || 1)], [3.01, 0.06 * (bright || 1)]].forEach(([m, amp]) => {
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = "sine"; o.frequency.value = f * m;
+      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol * amp, t + 0.008);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + decay / m);
+      o.connect(g); g.connect(out); o.start(t); o.stop(t + decay + 0.05);
+    });
+  }
+  function tok(out, t, f, vol) {                   // hollow wooden tap (marimba-ish)
+    [[1, 1], [3.9, 0.25]].forEach(([m, amp]) => {
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = "sine"; o.frequency.setValueAtTime(f * m * 1.04, t); o.frequency.exponentialRampToValueAtTime(f * m, t + 0.03);
+      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol * amp, t + 0.004);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + (m === 1 ? 0.28 : 0.08));
+      o.connect(g); g.connect(out); o.start(t); o.stop(t + 0.32);
+    });
+  }
+  const PENTA = [523.3, 587.3, 659.3, 784.0, 880.0, 1046.5, 1174.7, 1318.5, 1568.0];
+  const pickN = (arr, lo, hi) => arr[Math.floor(rand(lo, hi))];
   const SFX = {
-    chime(out, t, k) {                        // a clicked chime: a short cascade of bells
+    chime(out, t, k) {                        // the wind chime / background click
       const n = k > 0.8 ? Math.floor(rand(3, 6)) : Math.floor(rand(1, 3));
       for (let i = 0; i < n; i++) bell(out, SCALE[Math.floor(Math.random() * SCALE.length)], t + i * rand(0.09, 0.28), rand(0.04, 0.07) * (0.5 + 0.5 * k));
     },
-    rustle(out, t, k) {                       // leaves: a crisp crackle of many tiny grains
-      const n = Math.round(10 + 9 * k);
-      for (let i = 0; i < n; i++) grain(out, t + rand(0, 0.32 + 0.25 * k), rand(0.02, 0.05), rand(1700, 3600), 0.9, rand(0.08, 0.16) * (0.5 + k * 0.5));
-      grain(out, t, 0.32 + 0.2 * k, 2200, 0.5, 0.04 * k);
+    // leafy plants
+    vine(out, t, k) {                         // climbing vine: two soft leafy breaths
+      puff(out, t, 0.35, 700, 0.09 * (0.5 + k * 0.5), 0.9); puff(out, t + 0.16, 0.3, 950, 0.06 * (0.5 + k * 0.5), 0.9);
     },
-    grass(out, t, k) {                        // grass: a softer, lower swish
-      for (let i = 0; i < 10; i++) grain(out, t + rand(0, 0.24), rand(0.03, 0.09), rand(1200, 2200), 0.7, rand(0.06, 0.12) * (0.5 + k * 0.5));
+    heart(out, t, k) {                        // trailing heart vine: a gentle falling harp pair
+      const i = Math.floor(rand(3, 7)); pluck(out, t, PENTA[i], 0.05 * (0.5 + k * 0.5), 1.1); pluck(out, t + 0.14, PENTA[i - 2], 0.04 * (0.5 + k * 0.5), 1.2);
     },
-    petals(out, t, k) {                       // petals: an airy hush with a few feather-light ticks
-      grain(out, t, 0.4 + 0.15 * k, 5000, 0.4, 0.065 * (0.5 + k * 0.5), "highpass");
-      for (let i = 0; i < 2 + Math.round(k * 3); i++) tone(out, t + rand(0.05, 0.45), rand(2400, 3200), rand(2200, 3000), 0.06, 0.022);
+    fern(out, t, k) {                         // fern: one slow, low whoosh of air
+      puff(out, t, 0.6, 450, 0.11 * (0.5 + k * 0.5), 0.7);
     },
-    buds(out, t, k) {                         // lavender buds: little seeds pattering down
-      let tt = t;
-      for (let i = 0; i < 7 + Math.round(k * 6); i++) { grain(out, tt, 0.014, rand(3500, 5500), 1.4, rand(0.08, 0.14) * (1 - i * 0.045)); tt += rand(0.03, 0.09); }
+    mint(out, t, k) {                         // spearmint: a fresh, cool little "tink" with a soft echo
+      pluck(out, t, 1568, 0.035 * (0.5 + k * 0.5), 0.7, 0.4); pluck(out, t + 0.18, 1568, 0.015 * (0.5 + k * 0.5), 0.6, 0.4);
     },
-    drop(out, t, k) {                         // aloe dewdrop: a "plip"
-      tone(out, t, 800, 1500, 0.1, 0.085 * (0.6 + 0.4 * k));
-      if (k > 0.6) tone(out, t + 0.16, 1000, 1800, 0.08, 0.04);
+    // flowers
+    daisies(out, t, k) {                      // daisies: a light rising kalimba run
+      const s = Math.floor(rand(0, 3)); for (let i = 0; i < 3; i++) pluck(out, t + i * 0.09, PENTA[s + i * 2], 0.04 * (0.5 + k * 0.5), 0.8);
     },
-    lemon(out, t, k) {                        // lemons: a wooden knock, then a little leaf rustle
-      tone(out, t, 240, 200, 0.24, 0.11 * (0.6 + 0.4 * k)); tone(out, t, 480, 420, 0.13, 0.03, "triangle");
-      SFX.rustle(out, t + 0.05, 0.3);
+    rose(out, t, k) {                         // rose: a warm, sweet two-note bloom
+      pluck(out, t, 659.3, 0.045 * (0.5 + k * 0.5), 1.4, 0.6); pluck(out, t + 0.05, 830.6, 0.035 * (0.5 + k * 0.5), 1.4, 0.6);
     },
-    thud(out, t, k) {                         // a lemon landing on the ground
-      tone(out, t, 140, 70, 0.22, 0.14 * (0.6 + 0.4 * k)); grain(out, t, 0.09, 320, 0.8, 0.09, "lowpass");
+    calendula(out, t, k) {                    // calendula: a sunny little marimba arpeggio
+      [523.3, 659.3, 784.0].forEach((f, i) => tok(out, t + i * 0.07, f, 0.06 * (0.5 + k * 0.5)));
+    },
+    blossomvine(out, t, k) {                  // flowering vine: a soft harp glissando drifting down
+      for (let i = 0; i < 4; i++) pluck(out, t + i * 0.07, PENTA[8 - i * 2 > 0 ? 8 - i * 2 : 0], 0.03 * (0.5 + k * 0.5), 0.9);
+    },
+    lavender(out, t, k) {                     // lavender: tiny wooden taps pattering down like seeds
+      let tt = t; for (let i = 0; i < 5 + Math.round(k * 3); i++) { tok(out, tt, pickN(PENTA, 5, 9) * 1.5, 0.03 * (1 - i * 0.08)); tt += rand(0.05, 0.11); }
+    },
+    grass(out, t, k) {                        // grass: a short, soft breath
+      puff(out, t, 0.28, 800, 0.07 * (0.5 + k * 0.5), 1.1);
+    },
+    aloe(out, t, k) {                         // aloe dewdrop: a round water "bloop"
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = "sine"; o.frequency.setValueAtTime(380, t); o.frequency.exponentialRampToValueAtTime(1050, t + 0.08);
+      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.07 * (0.6 + 0.4 * k), t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.16);
+      o.connect(g); g.connect(out); o.start(t); o.stop(t + 0.2);
+    },
+    lemon(out, t, k) {                        // lemon: a hollow wooden knock, and a second as it swings back
+      tok(out, t, 330, 0.08 * (0.6 + 0.4 * k)); tok(out, t + 0.22, 294, 0.04 * (0.6 + 0.4 * k));
+    },
+    thud(out, t, k) {                         // a lemon landing: a soft, round thump
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = "sine"; o.frequency.setValueAtTime(160, t); o.frequency.exponentialRampToValueAtTime(55, t + 0.18);
+      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.32 * (0.4 + 0.6 * k), t + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.3);
+      o.connect(g); g.connect(out); o.start(t); o.stop(t + 0.35);
+      puff(out, t, 0.12, 220, 0.12 * (0.4 + 0.6 * k), 0.7);
     },
   };
-  const KIND_SFX = { leafy: "rustle", grass: "grass", flowers: "petals", lavender: "buds", aloe: "drop", lemon: "lemon", chime: "chime", thud: "thud", background: "chime" };
+  const KIND_SFX = { leafy: "vine", flowers: "daisies", background: "chime" };   // fallbacks by reaction type
   // called by garden-interact.js; strength 0..1 (brushing past is softer than a tap)
   window.gardenSound = function (kind, pan, strength) {
     if (!on || !ctx) return;
-    const name = KIND_SFX[kind] || "rustle", fx = SFX[name];
+    const name = SFX[kind] ? kind : (KIND_SFX[kind] || "vine"), fx = SFX[name];
     let out = panner(Math.max(-1, Math.min(1, pan || 0)));
-    if (name !== "chime") {                    // round off the harsh highs on plant sounds
-      const soft = ctx.createBiquadFilter(); soft.type = "lowpass"; soft.frequency.value = 4500; soft.Q.value = 0.5;
+    if (name !== "chime") {                    // keep plant sounds warm and round
+      const soft = ctx.createBiquadFilter(); soft.type = "lowpass"; soft.frequency.value = 3500; soft.Q.value = 0.5;
       soft.connect(out); out = soft;
     }
     fx(out, ctx.currentTime + 0.01, strength == null ? 1 : strength);
