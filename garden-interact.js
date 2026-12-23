@@ -288,14 +288,20 @@
   scheduleBreeze();
 
   // ---------- a bird flying past (rare) ----------
-  const BIRD_SVG = '<svg viewBox="0 0 60 40" aria-hidden="true">' +
-    '<g class="bird-wing"><path d="M28 20 Q18 4 4 8 Q16 12 22 22 Z" fill="#4a5244">' +
-      '<animateTransform attributeName="transform" type="rotate" values="-28 26 20;30 26 20;-28 26 20" dur="0.42s" repeatCount="indefinite"/></path></g>' +
-    '<path d="M14 22 Q24 16 38 18 Q48 17 52 21 L58 20 L53 24 Q46 28 34 27 Q22 27 14 22 Z" fill="#3f473a"/>' +
-    '<circle cx="50" cy="20.5" r="1.1" fill="#f3ede2"/>' +
-    '<path d="M12 22 L2 18 L6 23 L2 27 Z" fill="#3f473a"/>' +
-    '<g><path d="M30 20 Q24 2 10 2 Q22 8 26 21 Z" fill="#59624f">' +
-      '<animateTransform attributeName="transform" type="rotate" values="-30 28 20;34 28 20;-30 28 20" dur="0.42s" repeatCount="indefinite"/></path></g>' +
+  // a round little songbird: chubby body, big eye, rosy cheek, tiny beak, flapping wing
+  const BIRD_SVG = '<svg viewBox="0 0 64 48" aria-hidden="true">' +
+    '<path d="M17 27 Q8 20 2 21 Q6 28 3 35 Q10 33 17 31 Z" fill="#7d9bb0"/>' +                 // tail
+    '<g><animateTransform attributeName="transform" type="rotate" values="-35 27 24;25 27 24;-35 27 24" dur="0.36s" repeatCount="indefinite"/>' +   // far wing
+      '<ellipse cx="19" cy="19" rx="11" ry="6" transform="rotate(35 19 19)" fill="#9db8ca" stroke="#6f8ea3" stroke-width="1"/></g>' +
+    '<ellipse cx="32" cy="28" rx="19" ry="15" fill="#8fb3c9"/>' +                              // body
+    '<ellipse cx="34" cy="33" rx="13" ry="9" fill="#f6e6cf"/>' +                               // cream belly
+    '<circle cx="45" cy="19" r="11" fill="#8fb3c9"/>' +                                        // head
+    '<circle cx="48" cy="18" r="3" fill="#2c2a28"/><circle cx="49" cy="17" r="1" fill="#fff"/>' +  // eye + sparkle
+    '<ellipse cx="46.5" cy="24" rx="3" ry="2" fill="#f3a7a7" opacity=".85"/>' +                 // rosy cheek
+    '<path d="M55 19 L61 21 L55 23 Z" fill="#f0a540"/>' +                                      // beak
+    '<g><animateTransform attributeName="transform" type="rotate" values="-40 31 26;30 31 26;-40 31 26" dur="0.36s" repeatCount="indefinite"/>' +   // near wing
+      '<ellipse cx="23" cy="21" rx="12" ry="6.5" transform="rotate(35 23 21)" fill="#b5cddb" stroke="#6f8ea3" stroke-width="1"/></g>' +
+    '<path d="M30 43 L29 47 M36 43 L36 47" stroke="#e39a3c" stroke-width="1.6" stroke-linecap="round"/>' +  // tiny feet
     '</svg>';
   function flyBird() {
     const vh = window.innerHeight;

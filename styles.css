@@ -304,7 +304,6 @@ html:lang(zh-Hant) em, html:lang(zh-Hant) .order-note { font-style: normal; }
 @media (prefers-reduced-motion: reduce) { .hero-logo:hover, .brand:hover .brand-logo { transform: none; } }
 
 /* bird flying past (garden-interact.js) */
-.flybird { position: absolute; left: 0; width: 46px; z-index: 2; pointer-events: none; opacity: .85; }
+.flybird { position: absolute; left: 0; width: 44px; z-index: 2; pointer-events: none; }
 .flybird-inner { display: block; }
 .flybird svg { width: 100%; height: auto; display: block; overflow: visible; }
-.garden-about .flybird svg path { fill: #e9e2d2; }

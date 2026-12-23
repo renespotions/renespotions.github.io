@@ -1,7 +1,7 @@
 // Small self-contained WebGL viewer for 3D product models (no libraries).
-// Every model is a surface of revolution (jar, tube, pump bottle) built from simple
-// profiles, with a label drawn on a canvas and wrapped around it.
-// Drag to rotate, scroll / pinch to zoom; it turns slowly on its own when idle.
+// Each product is a surface of revolution (jar, tube, pump bottle) with labels painted on
+// canvases to match the real products' photos. Drag to rotate (tilt a jar up to see the
+// sticker underneath), scroll / pinch to zoom; it turns slowly on its own when idle.
 //
 //   const v = Viewer3D.mount(canvasElement, PRODUCTS_3D["calendula-rose"]);   v.stop();
 (function () {
@@ -36,8 +36,7 @@
     }
     return out;
   }
-  // Profile: [r, y] points, or {corner:[r, y], rad} for a rounded corner.
-  function profile(spec) {
+  function profile(spec) {            // [r, y] points, or {corner:[r, y], rad} for a rounded corner
     const pts = [];
     for (let i = 0; i < spec.length; i++) {
       const p = spec[i];
@@ -74,13 +73,14 @@
     }
     return { pos, nor, uv, idx };
   }
-  function disc(r, y) {
-    return { pos: [-r, y, -r, r, y, -r, r, y, r, -r, y, r], nor: [0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0],
+  function disc(r, y, down) {         // flat square (used for the shadow and the bottom sticker)
+    const n = down ? -1 : 1;
+    return { pos: [-r, y, -r, r, y, -r, r, y, r, -r, y, r], nor: [0, n, 0, 0, n, 0, 0, n, 0, 0, n, 0],
              uv: [0, 0, 1, 0, 1, 1, 0, 1], idx: [0, 2, 1, 0, 3, 2] };
   }
   function band(r, y0, y1) {
     const pts = []; for (let i = 0; i <= 8; i++) pts.push([r, y0 + (y1 - y0) * i / 8]);
-    return lathe(pts, 128);
+    return lathe(pts, 160);
   }
 
   // ---------- shaders ----------
@@ -96,7 +96,7 @@
   const FS = `
     precision mediump float;
     varying vec3 vN; varying vec3 vP; varying vec2 vUv;
-    uniform vec3 uColor; uniform float uMetal, uShine, uEnv, uMode, uGlassTint;
+    uniform vec3 uColor; uniform float uMetal, uShine, uEnv, uMode, uGlassTint, uSatin;
     uniform vec3 uTint;
     uniform sampler2D uTex; uniform float uUseTex;
     vec3 env(vec3 r) {
@@ -107,7 +107,7 @@
       c += vec3(1.2) * exp(-pow((az + 2.4) * 3.5, 2.0)) * smoothstep(0.05, 0.55, up);
       c += vec3(1.0) * exp(-pow((az - 0.9) * 6.0, 2.0)) * smoothstep(0.1, 0.6, up);
       c += vec3(0.8) * exp(-pow((az + 0.7) * 7.0, 2.0)) * smoothstep(0.1, 0.6, up);
-      c *= 1.0 - 0.5 * exp(-pow((az - 0.1) * 4.0, 2.0)) * smoothstep(0.05, 0.45, up);
+      c *= 1.0 - 0.55 * exp(-pow((az - 0.1) * 4.0, 2.0)) * smoothstep(0.05, 0.45, up);
       return c;
     }
     void main() {
@@ -124,234 +124,390 @@
       float dif = min(1.12, 0.62 + 0.42 * max(dot(N, L1), 0.0) + 0.2 * max(dot(N, L2), 0.0));
       float spec = pow(max(dot(N, normalize(L1 + V)), 0.0), uShine) + 0.5 * pow(max(dot(N, normalize(L2 + V)), 0.0), uShine);
       vec3 R = reflect(-V, N);
+      // satin (brushed) top surfaces blur the reflection toward an average
+      vec3 envc = mix(env(R), vec3(0.85, 0.83, 0.8), uSatin * smoothstep(0.6, 0.95, N.y));
       float fres = pow(1.0 - max(dot(N, V), 0.0), 3.0);
       vec3 col; float a = base.a;
       if (uMetal > 0.5) {
-        col = base.rgb * env(R) * uEnv + mix(base.rgb, vec3(1.0), 0.4) * spec * 0.9;
+        col = base.rgb * envc * uEnv + mix(base.rgb, vec3(1.0), 0.4) * spec * 0.9;
         col = col / (1.0 + col * 0.18);
       } else {
-        col = base.rgb * dif + env(R) * (0.04 + fres) * uEnv + vec3(spec) * 0.3;
+        col = base.rgb * dif + envc * (0.04 + fres) * uEnv + vec3(spec) * 0.3;
       }
-      if (uMode > 0.5) {                       // glass: see-through, shiny at the edges, optional tint
-        col = mix(env(R) * 0.9, uTint, uGlassTint * 0.6) + vec3(spec) * 0.9;
+      if (uMode > 0.5) {
+        col = mix(envc * 0.9, uTint, uGlassTint * 0.6) + vec3(spec) * 0.9;
         a = clamp(0.08 + uGlassTint * 0.35 + fres * 0.7 + spec * 0.6, 0.0, 0.92);
       }
       gl_FragColor = vec4(col, a);
     }`;
 
-  // ---------- label artwork ----------
-  function leafy(ctx, r, color) {
-    ctx.strokeStyle = "#8aa37a"; ctx.lineWidth = r * 0.08; ctx.beginPath(); ctx.moveTo(-r, r * 0.4); ctx.quadraticCurveTo(0, -r * 0.2, r, -r * 0.5); ctx.stroke();
-    ctx.fillStyle = color || "rgba(125,160,110,.85)";
-    for (let i = 0; i < 4; i++) { const t = -0.7 + i * 0.5; ctx.beginPath(); ctx.ellipse(t * r, -t * r * 0.35 + (i % 2 ? -1 : 1) * r * 0.18, r * 0.28, r * 0.12, (i % 2 ? -0.6 : 0.6), 0, 6.283); ctx.fill(); }
+  // ---------- painting helpers ----------
+  const F = {
+    script: '"Pinyon Script", "Great Vibes", "Snell Roundhand", cursive',
+    title: '"Cinzel", "Cormorant Garamond", Georgia, serif',
+    rustic: '"Parisienne", "Pinyon Script", cursive',
+    hand: '"Patrick Hand", "Nunito Sans", sans-serif',
+    sans: '"Nunito Sans", Arial, sans-serif',
+  };
+  function canvas(w, h) { const c = document.createElement("canvas"); c.width = w; c.height = h; return c; }
+  // soft watercolor stroke: draw slightly blurred and translucent
+  function wc(ctx, alpha, blur, fn) { ctx.save(); ctx.globalAlpha = alpha; fn(); ctx.restore(); }   // translucent layers give the watercolor feel (no costly blur)
+  function rnd(seed) { const x = Math.sin(seed * 91.17 + 3.3) * 43758.5453; return x - Math.floor(x); }
+
+  function wcRose(ctx, x, y, r, deep, light) {
+    wc(ctx, 0.9, 0.8, () => {
+      ctx.translate(x, y);
+      for (let i = 0; i < 7; i++) {
+        const a = i * 0.9 + 0.3, g = ctx.createRadialGradient(0, 0, r * 0.1, Math.cos(a) * r * 0.4, Math.sin(a) * r * 0.4, r);
+        g.addColorStop(0, deep); g.addColorStop(1, light);
+        ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(Math.cos(a) * r * 0.38, Math.sin(a) * r * 0.32, r * 0.62, r * 0.48, a, 0, 6.283); ctx.fill();
+      }
+      ctx.strokeStyle = deep; ctx.lineWidth = r * 0.09; ctx.globalAlpha = 0.6;
+      for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.arc(r * 0.05, -r * 0.05, r * (0.18 + i * 0.17), 0.4 + i, 3.8 + i); ctx.stroke(); }
+    });
   }
-  function petals(ctx, n, r, len, wid, fill, center, centerR) {
-    ctx.fillStyle = fill;
-    for (let i = 0; i < n; i++) { ctx.rotate(6.283 / n); ctx.beginPath(); ctx.ellipse(0, -r * len, r * wid, r * len * 0.85, 0, 0, 6.283); ctx.fill(); }
-    ctx.fillStyle = center; ctx.beginPath(); ctx.arc(0, 0, r * centerR, 0, 6.283); ctx.fill();
+  function wcPetals(ctx, x, y, r, n, petal, center, len, wid) {
+    wc(ctx, 0.85, 0.7, () => {
+      ctx.translate(x, y);
+      for (let i = 0; i < n; i++) {
+        ctx.rotate(6.283 / n);
+        const g = ctx.createLinearGradient(0, 0, 0, -r);
+        g.addColorStop(0, center); g.addColorStop(0.35, petal); g.addColorStop(1, petal);
+        ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(0, -r * (len || 0.55), r * (wid || 0.22), r * (len || 0.55), 0, 0, 6.283); ctx.fill();
+      }
+      ctx.fillStyle = center; ctx.beginPath(); ctx.arc(0, 0, r * 0.22, 0, 6.283); ctx.fill();
+    });
   }
-  function drawFlower(ctx, x, y, r, kind) {
-    ctx.save(); ctx.translate(x, y);
-    switch (kind) {
-      case "rose": {
-        const g = ctx.createRadialGradient(0, 0, r * 0.1, 0, 0, r);
-        g.addColorStop(0, "#c2566b"); g.addColorStop(1, "#ee9fac");
-        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, r, 0, 6.283); ctx.fill();
-        ctx.strokeStyle = "rgba(150,50,70,.55)"; ctx.lineWidth = r * 0.12;
-        for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.arc(0, 0, r * (0.3 + i * 0.22), i, i + 4.2); ctx.stroke(); }
-        break;
+  function wcSprig(ctx, x, y, len, ang, color, leafColor, n) {
+    wc(ctx, 0.75, 0.6, () => {
+      ctx.translate(x, y); ctx.rotate(ang);
+      ctx.strokeStyle = color; ctx.lineWidth = 2.2; ctx.beginPath(); ctx.moveTo(0, 0); ctx.quadraticCurveTo(len * 0.5, -len * 0.12, len, 0); ctx.stroke();
+      ctx.fillStyle = leafColor;
+      for (let i = 1; i <= (n || 5); i++) {
+        const t = i / ((n || 5) + 0.5), lx = len * t, ly = -len * 0.12 * 4 * t * (1 - t) * 0.5;
+        [-1, 1].forEach((s) => { ctx.beginPath(); ctx.ellipse(lx, ly + s * len * 0.07, len * 0.1, len * 0.035, s * 0.6, 0, 6.283); ctx.fill(); });
       }
-      case "calendula": petals(ctx, 14, r, 0.6, 0.2, "#f0a830", "#b0662a", 0.32); break;
-      case "blossom": petals(ctx, 5, r, 0.5, 0.32, "#f7d9de", "#e8b04a", 0.2); break;
-      case "pinkflower": petals(ctx, 6, r, 0.55, 0.3, "#f2a7b8", "#f0a830", 0.25); break;
-      case "bluebloom": petals(ctx, 6, r, 0.55, 0.28, "#7fa7d6", "#f3d36b", 0.22); break;
-      case "sunflower": petals(ctx, 12, r, 0.62, 0.22, "#f6c445", "#8a5a2b", 0.36); break;
-      case "lemon": {
-        ctx.rotate(-0.4);
-        const g = ctx.createRadialGradient(-r * 0.3, -r * 0.3, r * 0.1, 0, 0, r);
-        g.addColorStop(0, "#fff3a0"); g.addColorStop(1, "#f2cc3a");
-        ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(0, 0, r, r * 0.72, 0, 0, 6.283); ctx.fill();
-        ctx.fillStyle = "#e5b92e"; ctx.beginPath(); ctx.ellipse(r * 0.98, 0, r * 0.14, r * 0.1, 0, 0, 6.283); ctx.fill();
-        ctx.fillStyle = "rgba(125,160,110,.9)"; ctx.beginPath(); ctx.ellipse(-r * 0.9, -r * 0.55, r * 0.45, r * 0.16, -0.6, 0, 6.283); ctx.fill();
-        break;
+    });
+  }
+  function wcAloeSpears(ctx, x, y, h, color) {
+    wc(ctx, 0.8, 0.6, () => {
+      ctx.translate(x, y);
+      [[-0.25, 1.0], [-0.08, 1.2], [0.1, 1.05], [0.28, 0.8], [-0.4, 0.7]].forEach(([a, k]) => {
+        const g = ctx.createLinearGradient(0, 0, 0, -h * k);
+        g.addColorStop(0, "#6fa86a"); g.addColorStop(1, color);
+        ctx.fillStyle = g; ctx.save(); ctx.rotate(a);
+        ctx.beginPath(); ctx.moveTo(-h * 0.05, 0); ctx.quadraticCurveTo(-h * 0.04, -h * k * 0.6, 0, -h * k); ctx.quadraticCurveTo(h * 0.04, -h * k * 0.6, h * 0.05, 0); ctx.closePath(); ctx.fill(); ctx.restore();
+      });
+    });
+  }
+  function wcLemon(ctx, x, y, r, ang) {
+    wc(ctx, 0.85, 0.6, () => {
+      ctx.translate(x, y); ctx.rotate(ang || -0.4);
+      const g = ctx.createRadialGradient(-r * 0.3, -r * 0.25, r * 0.1, 0, 0, r);
+      g.addColorStop(0, "#fff6b8"); g.addColorStop(1, "#ecd25a");
+      ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(0, 0, r, r * 0.74, 0, 0, 6.283); ctx.fill();
+      ctx.fillStyle = "#e3c84c"; ctx.beginPath(); ctx.ellipse(r * 0.97, 0, r * 0.13, r * 0.1, 0, 0, 6.283); ctx.fill();
+      ctx.fillStyle = "rgba(120,165,110,.85)"; ctx.beginPath(); ctx.ellipse(-r * 0.85, -r * 0.55, r * 0.5, r * 0.18, -0.5, 0, 6.283); ctx.fill();
+    });
+  }
+  function wcHoney(ctx, x, y, r) {
+    wc(ctx, 0.85, 0.4, () => {
+      ctx.translate(x, y); ctx.fillStyle = "rgba(244,214,120,.9)"; ctx.strokeStyle = "rgba(205,160,70,.8)"; ctx.lineWidth = 2;
+      [[0, 0], [r * 0.9, 0], [-r * 0.9, 0], [r * 0.45, r * 0.78], [-r * 0.45, r * 0.78], [r * 0.45, -r * 0.78], [-r * 0.45, -r * 0.78]].forEach(([hx, hy]) => {
+        ctx.beginPath(); for (let k = 0; k < 6; k++) { const a = k * Math.PI / 3 + Math.PI / 6; ctx.lineTo(hx + r * 0.5 * Math.cos(a), hy + r * 0.5 * Math.sin(a)); } ctx.closePath(); ctx.fill(); ctx.stroke();
+      });
+    });
+  }
+  function paper(ctx, x, y, w, h, color, speck, rad) {
+    ctx.fillStyle = color;
+    ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(x, y, w, h, rad || 0); else ctx.rect(x, y, w, h); ctx.fill();
+    if (speck) {
+      ctx.save(); ctx.clip();
+      for (let i = 0; i < w * h / 120; i++) {
+        ctx.globalAlpha = 0.08 + rnd(i) * 0.12; ctx.strokeStyle = rnd(i + 2) < 0.6 ? speck : "#fff";
+        const sx = x + rnd(i + 0.1) * w, sy = y + rnd(i + 0.7) * h, a = rnd(i + 3) * 6.28, l = 2 + rnd(i + 4) * 9;
+        ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(sx + Math.cos(a) * l, sy + Math.sin(a) * l); ctx.stroke();
       }
-      case "aloe": {
-        ctx.fillStyle = "rgba(120,170,120,.9)"; ctx.strokeStyle = "rgba(70,110,70,.6)"; ctx.lineWidth = r * 0.04;
-        [-0.9, -0.5, -0.15, 0.15, 0.5, 0.9].forEach((a, i) => {
-          const L = r * (i === 2 || i === 3 ? 1.5 : 1.1);
-          ctx.save(); ctx.rotate(a * 0.7); ctx.beginPath(); ctx.moveTo(-r * 0.12, r * 0.5); ctx.quadraticCurveTo(-r * 0.1, -L * 0.3, 0, -L); ctx.quadraticCurveTo(r * 0.1, -L * 0.3, r * 0.12, r * 0.5); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore();
-        });
-        break;
-      }
-      case "honey": {
-        ctx.fillStyle = "rgba(232,170,50,.75)"; ctx.strokeStyle = "rgba(180,120,30,.6)"; ctx.lineWidth = r * 0.06;
-        [[0, 0], [r * 0.9, 0], [r * 0.45, r * 0.78], [-r * 0.45, r * 0.78]].forEach(([hx, hy]) => {
-          ctx.beginPath(); for (let k = 0; k < 6; k++) { const a = k * Math.PI / 3; ctx.lineTo(hx + r * 0.5 * Math.cos(a), hy + r * 0.5 * Math.sin(a)); } ctx.closePath(); ctx.fill(); ctx.stroke();
-        });
-        break;
-      }
-      case "mint": leafy(ctx, r, "rgba(110,170,120,.9)"); break;
-      case "blueblob": { ctx.fillStyle = "rgba(110,150,210,.55)"; ctx.beginPath(); ctx.ellipse(0, 0, r, r * 0.6, 0.5, 0, 6.283); ctx.fill(); break; }
-      default: leafy(ctx, r);
+      ctx.restore();
     }
+  }
+  function textLines(ctx, text, x, y, maxW, lineH) {
+    let line = "", yy = y; const out = [];
+    text.split(" ").forEach((wd) => { const t = line ? line + " " + wd : wd; if (ctx.measureText(t).width > maxW && line) { out.push(line); line = wd; } else line = t; });
+    if (line) out.push(line);
+    out.forEach((l) => { ctx.fillText(l, x, yy); yy += lineH; });
+    return yy;
+  }
+  function dotted(ctx, x0, x1, y, color) { ctx.fillStyle = color; for (let x = x0; x <= x1; x += 16) { ctx.beginPath(); ctx.arc(x, y, 3.2, 0, 6.283); ctx.fill(); } }
+  function arcText(ctx, text, cx, cy, radius, a0, a1, font, color) {
+    ctx.save(); ctx.font = font; ctx.fillStyle = color; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    const chars = [...text], widths = chars.map((c) => ctx.measureText(c).width), total = widths.reduce((s, w) => s + w, 0);
+    let a = a0 + ((a1 - a0) - total / radius) / 2;
+    chars.forEach((c, i) => {
+      const am = a + widths[i] / radius / 2;
+      ctx.save(); ctx.translate(cx + Math.cos(am) * radius, cy + Math.sin(am) * radius); ctx.rotate(am + Math.PI / 2); ctx.fillText(c, 0, 0); ctx.restore();
+      a += widths[i] / radius;
+    });
     ctx.restore();
   }
+
+  // ---------- label painters (W = full circumference; u = 0.5 is the front) ----------
+  // jar wrap labels: logical height h maps to the label band
+  function jarWrap(cfg, paint) {
+    const W = 4096, H = 512, h = cfg.labelH || 440, c = canvas(W, H), ctx = c.getContext("2d");
+    ctx.scale(1, H / h);
+    paint(ctx, W, h, W / 2);
+    return c;
+  }
+  const PAINT = {
+    calendula(cfg) {
+      return jarWrap(cfg, (ctx, W, h, cx) => {
+        paper(ctx, W * 0.09, 0, W * 0.82, h, "#fbf6e9");
+        const P = (px, py) => [cx + (px - 335) * 1.95, (py - 20) / 260 * h];  // positions read off the photo
+        wc(ctx, 0.35, 0, () => { const g = ctx.createRadialGradient(cx, h / 2, 50, cx, h / 2, 760); g.addColorStop(0, "rgba(246,217,200,0)"); g.addColorStop(1, "#f6d9c8"); ctx.fillStyle = g; ctx.fillRect(cx - 760, 0, 1520, h); });
+        [[30, 45, 30], [70, 40, 20], [40, 115, 22]].forEach(([x, y, r]) => wcPetals(ctx, ...P(x, y), r * 1.6, 12, "#f2b48a", "#e98a5a", 0.55, 0.24));
+        wcSprig(ctx, ...P(85, 120), 140, -0.5, "#7f9b86", "rgba(120,155,135,.75)", 5);
+        wcSprig(ctx, ...P(485, 95), 120, -2.7, "#7f9b86", "rgba(120,155,135,.75)", 5);
+        [[220, 60, 18], [270, 70, 22]].forEach(([x, y, r]) => wcRose(ctx, ...P(x, y), r * 1.5, "rgba(232,150,165,.55)", "rgba(250,215,220,.4)"));
+        wcPetals(ctx, ...P(600, 60), 54, 14, "#f6c24a", "#d9852a", 0.6, 0.2);
+        [[565, 42], [585, 100], [520, 60]].forEach(([x, y]) => wcPetals(ctx, ...P(x, y), 16, 5, "#8fa6d8", "#f0d070", 0.5, 0.3));
+        wcRose(ctx, ...P(605, 165), 52, "#c24a5a", "#f1a1aa"); wcRose(ctx, ...P(585, 220), 42, "#cf5867", "#f5b3ba");
+        wcRose(ctx, ...P(305, 255), 38, "#c95b72", "#f3b1bf"); wcRose(ctx, ...P(352, 255), 36, "#c95b72", "#f3b1bf");
+        [[60, 210], [110, 222]].forEach(([x, y]) => wcRose(ctx, ...P(x, y), 30, "rgba(220,120,140,.7)", "rgba(248,200,210,.5)"));
+        wcSprig(ctx, ...P(460, 250), 90, -0.3, "#94ad9a", "rgba(140,170,150,.6)", 4);
+        // sides & back: a lighter scatter so the wrap continues around
+        for (let i = 0; i < 26; i++) {
+          const x = W * 0.1 + rnd(i) * W * 0.8; if (Math.abs(x - cx) < 760) continue;
+          const y = rnd(i + 0.5) * h, k = i % 3;
+          if (k === 0) wcRose(ctx, x, y, 22 + rnd(i) * 14, "rgba(205,95,115,.7)", "rgba(245,190,200,.5)");
+          else if (k === 1) wcPetals(ctx, x, y, 26, 12, "#f3bd5a", "#d88a2c", 0.55, 0.22);
+          else wcSprig(ctx, x, y, 90, rnd(i) * 6, "#86a08c", "rgba(130,160,140,.65)", 4);
+        }
+        ctx.fillStyle = "#3a3632"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+        ctx.font = `86px ${F.script}`; ctx.fillText("Rene's Potions & Lotions", cx, h * 0.42);
+        ctx.font = `700 44px ${F.title}`; ctx.fillText("CALENDULA ROSE & VITAMIN E", cx, h * 0.6);
+        ctx.fillText("FACIAL & BODY MOISTURIZER", cx, h * 0.72);
+      });
+    },
+    lemon(cfg) {
+      return jarWrap(cfg, (ctx, W, h, cx) => {
+        paper(ctx, W * 0.09, 0, W * 0.82, h, "#fbf8ea");
+        const P = (px, py) => [cx + (px - 310) * 2.1, (py - 20) / 260 * h];
+        wcAloeSpears(ctx, ...P(65, 250), 190, "#b9dca7"); wcAloeSpears(ctx, ...P(550, 240), 180, "#b9dca7");
+        wcPetals(ctx, ...P(42, 90), 34, 6, "#fbf5e6", "#e8d9a8", 0.5, 0.32);
+        wcSprig(ctx, ...P(120, 95), 110, -0.3, "#9fb89a", "rgba(150,180,145,.6)", 4);
+        wcLemon(ctx, ...P(275, 85), 46, -0.2); wcLemon(ctx, ...P(350, 95), 44, 0.3);
+        wcPetals(ctx, ...P(215, 98), 10, 6, "#c0606a", "#9a4050", 0.5, 0.3);
+        [[560, 45], [575, 85]].forEach(([x, y]) => wcPetals(ctx, ...P(x, y), 26, 6, "#f0c45a", "#c98a30", 0.55, 0.3));
+        wcSprig(ctx, ...P(505, 70), 100, -2.4, "#9fb89a", "rgba(150,180,145,.6)", 4);
+        wcPetals(ctx, ...P(140, 200), 20, 6, "#fbf1c8", "#e2b24a", 0.5, 0.3); wcPetals(ctx, ...P(172, 238), 18, 6, "#f2a0a8", "#e0b050", 0.5, 0.3);
+        wcHoney(ctx, ...P(275, 250), 30);
+        wcPetals(ctx, ...P(238, 252), 20, 6, "#e98a9a", "#f0c050", 0.5, 0.3); wcPetals(ctx, ...P(312, 254), 20, 6, "#e98a9a", "#f0c050", 0.5, 0.3);
+        wcLemon(ctx, ...P(385, 240), 34, 0.2);
+        for (let i = 0; i < 22; i++) {
+          const x = W * 0.1 + rnd(i + 9) * W * 0.8; if (Math.abs(x - cx) < 760) continue;
+          const y = rnd(i + 4.5) * h, k = i % 3;
+          if (k === 0) wcLemon(ctx, x, y, 30, rnd(i) * 3); else if (k === 1) wcAloeSpears(ctx, x, Math.max(y, h * 0.6), 120, "#b9dca7"); else wcHoney(ctx, x, y, 20);
+        }
+        ctx.textAlign = "center"; ctx.textBaseline = "middle";
+        ctx.fillStyle = "#6a5a4e"; ctx.font = `84px ${F.script}`; ctx.fillText("Rene's Potions & Lotions", cx, h * 0.43);
+        ctx.fillStyle = "#2f2d2a"; ctx.font = `700 44px ${F.title}`; ctx.fillText("LEMON ALOE HONEY", cx, h * 0.6);
+        ctx.fillText("FACIAL & BODY MOISTURIZER", cx, h * 0.72);
+      });
+    },
+    tallow(cfg) {
+      return jarWrap(cfg, (ctx, W, h, cx) => {
+        // front label (rounded kraft paper)
+        const fw = W * 0.29;
+        paper(ctx, cx - fw / 2, 4, fw, h - 8, "#d6c4a1", "#6b5638", 34);
+        ctx.fillStyle = "#26211c"; ctx.strokeStyle = "#26211c"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+        ctx.font = `52px ${F.rustic}`; ctx.fillText("René's Potions & Lotions", cx, h * 0.2);
+        drawCow(ctx, cx + 30, h * 0.4, 1.15, "#1d1a17");
+        ctx.font = `84px ${F.rustic}`; ctx.fillText("Tallow Moisturizing Balm", cx, h * 0.6);
+        ctx.lineWidth = 2.4; ctx.beginPath(); ctx.moveTo(cx - 420, h * 0.69); ctx.quadraticCurveTo(cx, h * 0.66, cx + 430, h * 0.68); ctx.stroke();
+        ctx.font = `54px ${F.rustic}`; ctx.fillText("with Sunscreen Estimated 30", cx, h * 0.84);
+        ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(cx - 330, h * 0.91); ctx.lineTo(cx + 340, h * 0.9); ctx.stroke();
+        // back label: ingredients
+        const bx = W * 0.02, bw = W * 0.24;
+        paper(ctx, bx, h * 0.12, bw, h * 0.76, "#d6c4a1", "#6b5638", 30);
+        ctx.textAlign = "left"; ctx.fillStyle = "#2a2520";
+        ctx.font = `700 34px ${F.sans}`; ctx.fillText("Ingredients:", bx + 40, h * 0.26);
+        ctx.fillRect(bx + 40, h * 0.26 + 20, ctx.measureText("Ingredients:").width, 2.5);
+        ctx.font = `500 30px ${F.sans}`;
+        textLines(ctx, cfg.ingredients, bx + 40, h * 0.42, bw - 80, 40);
+      });
+    },
+    // pump bottle label: front panel framed like the real one, ingredients printed on the front
+    pump(cfg) {
+      const W = 4096, H = 2048, h = 2350, c = canvas(W, H), ctx = c.getContext("2d");
+      ctx.scale(1, H / h);
+      const cx = W / 2, ink = "#3c3b3f";
+      ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, W, h);
+      // arched double frame (top and bottom)
+      ctx.strokeStyle = ink; ctx.lineCap = "round";
+      const fw = 600;
+      [[8, 0], [3.5, 26]].forEach(([lw, off]) => {
+        ctx.lineWidth = lw;
+        ctx.beginPath(); ctx.moveTo(cx - fw - 20, 230 + off); ctx.lineTo(cx - fw + 40, 230 + off); ctx.quadraticCurveTo(cx - fw + 120, 120 + off, cx, 110 + off); ctx.quadraticCurveTo(cx + fw - 120, 120 + off, cx + fw - 40, 230 + off); ctx.lineTo(cx + fw + 20, 230 + off); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(cx - fw - 20, h - 230 - off); ctx.lineTo(cx - fw + 40, h - 230 - off); ctx.quadraticCurveTo(cx - fw + 120, h - 120 - off, cx, h - 110 - off); ctx.quadraticCurveTo(cx + fw - 120, h - 120 - off, cx + fw - 40, h - 230 - off); ctx.lineTo(cx + fw + 20, h - 230 - off); ctx.stroke();
+      });
+      // watercolor aloe rosette
+      wc(ctx, 0.9, 0.8, () => {
+        ctx.translate(cx, 900);
+        [[-1.35, 0.75], [-1.0, 0.95], [-0.62, 1.1], [-0.25, 1.25], [0.12, 1.25], [0.5, 1.1], [0.88, 0.95], [1.25, 0.75], [-0.05, 0.9]].forEach(([a, k], i) => {
+          const L = 330 * k, g = ctx.createLinearGradient(0, 0, 0, -L);
+          g.addColorStop(0, i % 2 ? "#5f8f5a" : "#6d9c66"); g.addColorStop(1, i % 2 ? "#c7dfae" : "#b6d79f");
+          ctx.save(); ctx.rotate(a * 0.75); ctx.fillStyle = g;
+          ctx.beginPath(); ctx.moveTo(-34, 30); ctx.quadraticCurveTo(-30, -L * 0.55, 0, -L); ctx.quadraticCurveTo(30, -L * 0.55, 34, 30); ctx.closePath(); ctx.fill();
+          ctx.strokeStyle = "rgba(70,110,70,.5)"; ctx.lineWidth = 3; ctx.stroke();
+          ctx.fillStyle = "rgba(255,255,255,.55)"; for (let s = 0.2; s < 0.9; s += 0.15) { ctx.beginPath(); ctx.arc(-24 * (1 - s), -L * s, 3, 0, 6.283); ctx.arc(24 * (1 - s), -L * s, 3, 0, 6.283); ctx.fill(); }
+          ctx.restore();
+        });
+      });
+      arcText(ctx, "Rene's Potions & Lotions", cx, 900, 470, Math.PI * 1.08, Math.PI * 1.92, `118px ${F.script}`, ink);
+      ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillStyle = ink;
+      dotted(ctx, cx - 560, cx + 560, 1060, ink);
+      ctx.font = `700 210px ${F.title}`; ctx.fillText("ALOE MINT", cx, 1180);
+      dotted(ctx, cx - 560, cx + 560, 1300, ink);
+      ctx.font = `700 104px ${F.title}`; ctx.fillText(":AFTER SUN LOTION:", cx, 1370);
+      dotted(ctx, cx - 560, cx + 560, 1440, ink);
+      ctx.font = `700 70px ${F.title}`; ctx.fillText("INGREDIENTS:", cx, 1530);
+      ctx.font = `700 46px ${F.title}`;
+      const yEnd = textLines(ctx, cfg.ingredients.toUpperCase(), cx, 1610, 1180, 58);
+      ctx.font = `700 64px ${F.title}`; ctx.fillText("1.76 oz.", cx, yEnd + 60);
+      ctx.font = `78px ${F.script}`; ctx.fillText("Handcrafted in Anthem, Arizona", cx, yEnd + 170);
+      return c;
+    },
+    pumpSticker() {                    // "With refillable airless pump" sticker on the clear cap
+      const W = 4096, H = 256, c = canvas(W, H), ctx = c.getContext("2d"), cx = W / 2;
+      ctx.fillStyle = "rgba(255,255,255,.96)"; ctx.fillRect(cx - 330, 20, 660, 216);
+      ctx.fillStyle = "#222"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.font = `500 74px ${F.sans}`;
+      ctx.fillText("With refillable", cx, 85); ctx.fillText("airless pump", cx, 170);
+      return c;
+    },
+    // lip balm wrap: pink flowers, blue teardrops and fern sprigs, orange flowers, a blue panel with the text
+    lip(cfg) {
+      const W = 4096, H = 2048, h = 3060, c = canvas(W, H), ctx = c.getContext("2d");
+      ctx.scale(1, H / h);
+      const cx = W / 2;
+      ctx.fillStyle = "#fdf8f4"; ctx.fillRect(0, 0, W, h);
+      // big, dense pattern like the real wrap (motifs about the width of the tube)
+      const motifs = [];
+      for (let gy = 0; gy < 7; gy++) for (let gx = 0; gx < 9; gx++) {
+        const x = (gx + 0.5 + (gy % 2) * 0.5) / 9 * W + (rnd(gx * 7 + gy) - 0.5) * 120, y = (gy + 0.5) / 7 * h + (rnd(gx + gy * 13) - 0.5) * 160;
+        if (Math.abs(x - cx) < 560) continue;
+        motifs.push([x, y, (gx + gy * 2) % 5, gx * 31 + gy]);
+      }
+      motifs.forEach(([x, y, k, i]) => {
+        if (k === 0) {                 // pink flower with a ring of orange dots
+          wc(ctx, 1, 0, () => {
+            ctx.translate(x, y); ctx.rotate(rnd(i) * 1.2); const r = 300 + rnd(i) * 90;
+            for (let p = 0; p < 6; p++) { ctx.rotate(6.283 / 6); ctx.fillStyle = "#f3b3c0"; ctx.beginPath(); ctx.ellipse(0, -r * 0.55, r * 0.34, r * 0.5, 0, 0, 6.283); ctx.fill();
+              ctx.strokeStyle = "#e0707f"; ctx.lineWidth = 12; ctx.beginPath(); ctx.moveTo(0, -r * 0.22); ctx.lineTo(0, -r * 0.72); ctx.stroke(); }
+            ctx.fillStyle = "#f6f0e6"; ctx.beginPath(); ctx.arc(0, 0, r * 0.22, 0, 6.283); ctx.fill();
+            ctx.fillStyle = "#e8913c"; for (let d = 0; d < 12; d++) { const a = d * 0.5236; ctx.beginPath(); ctx.arc(Math.cos(a) * r * 0.2, Math.sin(a) * r * 0.2, 14, 0, 6.283); ctx.fill(); }
+          });
+        } else if (k === 1) {          // big blue teardrop / leaf
+          wc(ctx, 0.95, 0, () => { ctx.translate(x, y); ctx.rotate(rnd(i) * 1.4 - 0.7); ctx.fillStyle = "#6c98cf"; ctx.beginPath(); ctx.moveTo(0, -520); ctx.quadraticCurveTo(300, 40, 0, 300); ctx.quadraticCurveTo(-300, 40, 0, -520); ctx.fill(); });
+        } else if (k === 2) {          // blue fern sprig
+          ctx.save(); ctx.translate(x, y); ctx.rotate(rnd(i) * 6);
+          ctx.strokeStyle = "#5f8fca"; ctx.lineWidth = 14; ctx.beginPath(); ctx.moveTo(-320, 0); ctx.lineTo(320, 0); ctx.stroke();
+          ctx.fillStyle = "#5f8fca"; for (let l = -250; l <= 250; l += 85) [-1, 1].forEach((sd) => { ctx.beginPath(); ctx.ellipse(l, sd * 60, 70, 26, sd * 0.7, 0, 6.283); ctx.fill(); });
+          ctx.restore();
+        } else if (k === 3) {          // orange flower
+          wcPetals(ctx, x, y, 280, 16, "#f3a33f", "#f6d36a", 0.55, 0.2);
+          wcPetals(ctx, x, y, 150, 14, "#f6d36a", "#e8913c", 0.5, 0.2);
+        } else {                       // a few tiny orange crosses
+          ctx.strokeStyle = "#e8913c"; ctx.lineWidth = 14;
+          for (let q = 0; q < 3; q++) { const qx = x + (rnd(i + q) - 0.5) * 300, qy = y + (rnd(i + q + 9) - 0.5) * 300;
+            ctx.beginPath(); ctx.moveTo(qx - 34, qy - 34); ctx.lineTo(qx + 34, qy + 34); ctx.moveTo(qx + 34, qy - 34); ctx.lineTo(qx - 34, qy + 34); ctx.stroke(); }
+        }
+      });
+      // light-blue panel running along the tube, text written along it
+      ctx.save(); ctx.translate(cx, h / 2); ctx.rotate(-Math.PI / 2);
+      ctx.fillStyle = "#8fb4df"; ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(-1250, -400, 2500, 800, 400); else ctx.rect(-1250, -400, 2500, 800); ctx.fill();
+      ctx.fillStyle = "#24365a"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.font = `150px ${F.hand}`; ctx.fillText("Rene's Potions &", 0, -250); ctx.fillText("Lotions", 0, -100);
+      ctx.font = `130px ${F.hand}`; ctx.fillText("Lip moisturizer", 0, 50);
+      ctx.fillRect(-ctx.measureText("Lip moisturizer").width / 2, 120, ctx.measureText("Lip moisturizer").width, 8);
+      ctx.font = `86px ${F.hand}`; textLines(ctx, "Ingredient: " + cfg.ingredients, 0, 220, 2200, 96);
+      ctx.restore();
+      return c;
+    },
+    lipSeal() {                        // blue "SAFETY SEAL" strip over the cap seam
+      const W = 4096, H = 256, c = canvas(W, H), ctx = c.getContext("2d"), cx = W / 2;
+      ctx.fillStyle = "#6f9fd6"; ctx.fillRect(cx - 1500, 0, 1800, H);
+      ctx.fillStyle = "#ffffff"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.font = `700 120px ${F.sans}`;
+      ctx.fillText("SAFETY SEAL", cx - 600, H / 2);
+      return c;
+    },
+    // round ingredients sticker under the cream jars
+    bottomSticker(cfg) {
+      const S = 1024, c = canvas(S, S), ctx = c.getContext("2d");
+      // drawn as-is: this reads correctly when the jar is tilted up to look underneath
+      ctx.fillStyle = "#f7efdb"; ctx.beginPath(); ctx.arc(S / 2, S / 2, S * 0.47, 0, 6.283); ctx.fill();
+      ctx.fillStyle = "#2f2a24"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.font = `600 64px ${F.sans}`; ctx.fillText("Ingredients:", S / 2, S * 0.27);
+      const w = ctx.measureText("Ingredients:").width; ctx.fillRect(S / 2 - w / 2, S * 0.27 + 38, w, 4);
+      ctx.font = `500 44px ${F.sans}`; textLines(ctx, cfg.ingredients, S / 2, S * 0.4, S * 0.72, 56);
+      return c;
+    },
+  };
   function drawCow(ctx, x, y, s, color) {
     ctx.save(); ctx.translate(x, y); ctx.scale(s, s); ctx.fillStyle = color;
-    ctx.beginPath(); ctx.ellipse(0, 0, 34, 18, 0, 0, 6.283); ctx.fill();            // body
-    ctx.beginPath(); ctx.ellipse(36, -8, 13, 10, -0.3, 0, 6.283); ctx.fill();       // head
-    ctx.fillRect(40, -22, 3, 8); ctx.fillRect(30, -22, 3, 8);                          // horns
-    [[-26, 12], [-14, 12], [14, 12], [24, 12]].forEach(([lx, ly]) => ctx.fillRect(lx, ly, 5, 18));  // legs
-    ctx.lineWidth = 2.5; ctx.strokeStyle = color; ctx.beginPath(); ctx.moveTo(-33, -6); ctx.quadraticCurveTo(-44, 4, -40, 18); ctx.stroke(); // tail
+    ctx.beginPath();                                    // body + head facing right
+    ctx.moveTo(-58, -20); ctx.quadraticCurveTo(-30, -30, 20, -26); ctx.lineTo(38, -30); ctx.lineTo(48, -40); ctx.lineTo(52, -32);
+    ctx.lineTo(62, -30); ctx.quadraticCurveTo(72, -26, 70, -14); ctx.lineTo(62, -6); ctx.quadraticCurveTo(52, -6, 46, -12);
+    ctx.lineTo(40, 4); ctx.lineTo(40, 30); ctx.lineTo(33, 30); ctx.lineTo(32, 8); ctx.lineTo(26, 8); ctx.lineTo(25, 30); ctx.lineTo(18, 30); ctx.lineTo(16, 6);
+    ctx.quadraticCurveTo(-10, 12, -36, 6); ctx.lineTo(-38, 30); ctx.lineTo(-45, 30); ctx.lineTo(-47, 8); ctx.lineTo(-52, 8); ctx.lineTo(-54, 30); ctx.lineTo(-61, 30);
+    ctx.lineTo(-62, 0); ctx.quadraticCurveTo(-66, -10, -58, -20); ctx.closePath(); ctx.fill();
+    ctx.lineWidth = 3; ctx.strokeStyle = color; ctx.beginPath(); ctx.moveTo(-60, -14); ctx.quadraticCurveTo(-74, 0, -70, 16); ctx.stroke();  // tail
     ctx.restore();
   }
 
-  function labelTexture(cfg) {
-    const L = cfg.label, W = 4096, H = L.canvasH || 512;
-    const cv = document.createElement("canvas"); cv.width = W; cv.height = H;
-    const ctx = cv.getContext("2d");
-    ctx.scale(1, H / L.logicalH);
-    const h = L.logicalH, cx = W * 0.5, clear = L.clear == null ? 470 : L.clear;
-    const panels = (L.panels || [[L.start, L.end]]).map(([a, b]) => [W * a, W * b]);
-    const rnd = (s) => { const x = Math.sin(s * 99.13 + 7.7) * 43758.5; return x - Math.floor(x); };
-    const inPanel = (x) => panels.some(([a, b]) => x > a + 10 && x < b - 10);
-    panels.forEach(([a, b]) => { ctx.fillStyle = L.paper; ctx.fillRect(a, 0, b - a, h); });
-    if (L.texture) {
-      panels.forEach(([a, b], pi) => {
-        for (let i = 0; i < (b - a) * 0.8; i++) {
-          ctx.globalAlpha = 0.05 + rnd(i * 3 + pi) * 0.06; ctx.fillStyle = rnd(i + pi * 7) < 0.5 ? L.speck || "#000" : "#fff";
-          ctx.fillRect(a + rnd(i + 0.3 + pi) * (b - a), rnd(i + 0.7 + pi) * h, 2 + rnd(i) * 2, 2);
-        }
-      });
-      ctx.globalAlpha = 1;
-    }
-    if (L.wash) {
-      L.wash.forEach((col, k) => {
-        for (let i = 0; i < 12; i++) {
-          const x = W * ((i * 0.083 + k * 0.03) % 1), y = L.pattern ? rnd(i * 5 + k) * h : ((i + k) % 2 ? h * 0.15 : h * 0.85);
-          if (!inPanel(x) || Math.abs(x - cx) < clear - 30) continue;
-          const R = L.pattern ? 160 : 90, g = ctx.createRadialGradient(x, y, 4, x, y, R);
-          g.addColorStop(0, col); g.addColorStop(1, "rgba(255,255,255,0)");
-          ctx.fillStyle = g; ctx.fillRect(x - R, y - R, 2 * R, 2 * R);
-        }
-      });
-    }
-    if (L.flowers) {
-      const kinds = L.flowers;
-      if (L.pattern) {                          // scattered all over (e.g. lip balm wrap)
-        for (let i = 0; i < 420; i++) {
-          const x = rnd(i) * W, y = rnd(i + 0.5) * h;
-          if (!inPanel(x) || Math.abs(x - cx) < clear) continue;
-          drawFlower(ctx, x, y, 34 + rnd(i + 2) * 40, kinds[i % kinds.length]);
-        }
-      } else {                                  // along the top and bottom edges
-        panels.forEach(([a, b]) => {
-          const n = Math.max(2, Math.round((b - a) / 85));
-          for (let i = 0; i < n; i++) {
-            const x = a + 40 + (i / (n - 1)) * (b - a - 80), top = i % 2 === 0;
-            if (Math.abs(x - cx) < clear) continue;
-            drawFlower(ctx, x + (rnd(i) - 0.5) * 30, top ? 26 + rnd(i + 3) * 20 : h - 26 - rnd(i + 7) * 20, 16 + rnd(i + 1) * 12, kinds[i % kinds.length]);
-          }
-        });
-      }
-      if (L.clusters !== false) {               // a bouquet on each side of the front text
-        [[cx - clear - 50, h * 0.5], [cx + clear + 50, h * 0.5]].forEach(([x, y], k) => {
-          if (!inPanel(x)) return;
-          const s = k ? 1 : -1;
-          drawFlower(ctx, x + s * 30, y - 95, 26, "leaf"); drawFlower(ctx, x - s * 20, y + 95, 28, "leaf");
-          drawFlower(ctx, x, y - 40, 40, kinds[0]); drawFlower(ctx, x + s * 55, y + 35, 32, kinds[1 % kinds.length]);
-          drawFlower(ctx, x - s * 35, y + 55, 22, kinds[2 % kinds.length]); drawFlower(ctx, x + s * 70, y - 70, 20, kinds[2 % kinds.length]);
-        });
-      }
-    }
-    if (L.frame) {                              // thin double frame around the front panel
-      ctx.strokeStyle = L.ink; ctx.globalAlpha = 0.7;
-      const fw = L.frame.w, fh = h * L.frame.h, fy = (h - fh) / 2;
-      ctx.lineWidth = 4; ctx.strokeRect(cx - fw / 2, fy, fw, fh);
-      ctx.lineWidth = 1.5; ctx.strokeRect(cx - fw / 2 + 12, fy + 12, fw - 24, fh - 24);
-      ctx.globalAlpha = 1;
-    }
-
-    // front text (and optional emblem)
-    ctx.save();
-    if (L.vertical) { ctx.translate(cx, h / 2); ctx.rotate(-Math.PI / 2); ctx.translate(-cx, -h / 2); }
-    if (L.oval) {
-      ctx.fillStyle = L.oval; ctx.beginPath(); ctx.ellipse(cx, h / 2, L.ovalW / 2, L.ovalH / 2, 0, 0, 6.283); ctx.fill();
-    }
-    ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillStyle = L.ink;
-    const fam = '"Cormorant Garamond", Georgia, serif';
-    if (L.emblem === "aloe") drawFlower(ctx, cx, h * (L.emblemY || 0.2), L.emblemSize || 70, "aloe");
-    if (L.emblem === "cow") drawCow(ctx, cx, h * (L.emblemY || 0.4), L.emblemSize || 1, L.ink);
-    ctx.font = `italic 600 ${L.brandSize}px ${fam}`;
-    ctx.fillText(L.brand, cx, h * (L.brandY || 0.3));
-    let y = h * (L.titleY || 0.52);
-    (L.title || []).forEach((line) => {
-      const big = typeof line === "object";
-      const txt = big ? line.t : line, size = big ? line.size : L.titleSize;
-      ctx.font = big && line.italic ? `italic 700 ${size}px ${fam}` : `700 ${size}px ${fam}`;
-      ctx.fillText(big && line.keepCase ? txt : txt.toUpperCase(), cx, y);
-      y += size * 1.12;
-    });
-    if (L.sub) { ctx.font = `italic 600 ${L.subSize}px ${fam}`; ctx.fillText(L.sub, cx, y + L.subSize * 0.2); }
-    ctx.restore();
-
-    // back panel: ingredients
-    if (cfg.ingredients) {
-      const [ia, ib] = (L.ingredientsAt || [L.start + 0.015, L.start + 0.2]).map((u) => u * W);
-      const w = ib - ia, size = L.ingSize || 24;
-      ctx.textAlign = "left"; ctx.fillStyle = L.ink; ctx.textBaseline = "middle";
-      ctx.font = `700 ${size * 1.25}px ${fam}`; ctx.fillText("Ingredients:", ia, h * (L.ingY || 0.2));
-      ctx.font = `500 ${size}px "Nunito Sans", Arial, sans-serif`;
-      let line = "", yy = h * (L.ingY || 0.2) + size * 1.6;
-      cfg.ingredients.split(" ").forEach((wd) => {
-        const t = line ? line + " " + wd : wd;
-        if (ctx.measureText(t).width > w) { ctx.fillText(line, ia, yy); line = wd; yy += size * 1.25; } else line = t;
-      });
-      if (line) ctx.fillText(line, ia, yy);
-    }
-    return cv;
-  }
-
-  // ---------- models (sizes in body-radius units; y up, bottom at 0) ----------
-  function jarModel(J) {
-    const H = J.height, R = 1;
-    return { height: H + J.lidH, parts: [
+  // ---------- models (body radius 1; y up, bottom at 0) ----------
+  function jarModel(c) {
+    const J = c.jar, H = J.height, R = 1, parts = [
       { kind: "shadow", geo: disc(1.9, 0.002) },
       { kind: "solid", color: J.fill, shine: 30, env: 0.15,
-        geo: lathe(profile([[0, J.base], [R - 0.05, J.base], { corner: [R - 0.05, H - 0.02], rad: 0.03 }, [0.9, H - 0.02], [0, H - 0.02]]), 96) },
-      { kind: "solid", color: J.lid, metal: J.lidMetal, shine: J.lidShine || (J.lidMetal ? 90 : 60), env: J.lidEnv || (J.lidMetal ? 1.15 : 0.35),
-        geo: lathe(profile([[0.9, H - 0.03], [R + 0.012, H - 0.03], { corner: [R + 0.012, H + J.lidH], rad: J.lidRound || 0.06 }, [0, H + J.lidH]]), 96) },
+        geo: lathe(profile([[0, J.base], [R - 0.05, J.base], { corner: [R - 0.05, H - 0.03], rad: 0.03 }, [0.9, H - 0.03], [0, H - 0.03]]), 96) },
+      { kind: "solid", color: J.lid, metal: J.lidMetal, satin: J.lidSatin || 0, shine: J.lidShine || (J.lidMetal ? 90 : 60), env: J.lidEnv || (J.lidMetal ? 1.15 : 0.35),
+        geo: lathe(profile([[0.93, H - 0.05], [R + 0.018, H - 0.05], { corner: [R + 0.018, H + J.lidH], rad: J.lidRound || 0.06 }, [0, H + J.lidH]]), 120) },
       { kind: "glass", tint: J.glassTint, tintAmt: J.glassTintAmt,
-        geo: lathe(profile([[0, 0], { corner: [R, 0], rad: 0.08 }, { corner: [R, H - 0.03], rad: 0.02 }, [0.96, H + 0.02]]), 96) },
-      { kind: "label", geo: band(R + 0.006, J.labelY0, J.labelY1) },
-    ] };
+        geo: lathe(profile([[0, 0], { corner: [R, 0], rad: 0.07 }, { corner: [R, H - 0.04], rad: 0.03 }, [0.95, H], [0.95, H + 0.04]]), 120) },
+      { kind: "label", onGlass: true, paint: c.paint, geo: band(R + 0.006, J.labelY0, J.labelY1) },
+    ];
+    if (c.bottom) parts.push({ kind: "label", onGlass: true, paint: "bottomSticker", geo: disc(0.74, -0.004, true) });
+    return { height: H + J.lidH, parts, canSeeBottom: !!c.bottom };
   }
-  function tubeModel(T) {            // lip balm stick
+  function tubeModel(c) {
+    const T = c.tube;
     return { height: T.capTop, parts: [
       { kind: "shadow", geo: disc(1.9, 0.002) },
       { kind: "solid", color: T.body, shine: 50, env: 0.3,
-        geo: lathe(profile([[0, 0], { corner: [1, 0], rad: 0.18 }, [1, T.split], [0.97, T.split + 0.02], [0, T.split + 0.02]]), 72) },
+        geo: lathe(profile([[0, 0], { corner: [1, 0], rad: 0.16 }, [1, T.split], [0.97, T.split + 0.02], [0, T.split + 0.02]]), 72) },
       { kind: "solid", color: T.cap, shine: 60, env: 0.35,
-        geo: lathe(profile([[0.97, T.split + 0.05], [1.03, T.split + 0.05], { corner: [1.03, T.capTop], rad: 0.3 }, [0, T.capTop]]), 72) },
-      { kind: "label", geo: band(1.007, T.labelY0, T.labelY1) },
+        geo: lathe(profile([[0.97, T.split + 0.05], [1.03, T.split + 0.05], { corner: [1.03, T.capTop], rad: 0.18 }, [0, T.capTop]]), 72) },
+      { kind: "label", paint: c.paint, geo: band(1.007, T.labelY0, T.labelY1) },
+      { kind: "label", paint: "lipSeal", geo: band(1.04, T.split - 0.35, T.split + 0.45) },
     ] };
   }
-  function pumpModel(P) {            // airless pump bottle with a clear cap
-    const B = P.bodyTop;
+  function pumpModel(c) {
+    const P = c.pump, B = P.bodyTop;
     return { height: P.capTop, parts: [
       { kind: "shadow", geo: disc(1.9, 0.002) },
       { kind: "solid", color: P.body, shine: 45, env: 0.3,
-        geo: lathe(profile([[0, 0], { corner: [0.96, 0], rad: 0.12 }, { corner: [1, 0.3], rad: 0.1 }, [1, B], [0.9, B + 0.04], [0, B + 0.04]]), 72) },
-      { kind: "solid", color: P.collar, shine: 70, env: 0.4,
-        geo: lathe(profile([[0.9, B], [1.025, B], [1.025, B + 0.18], [0.62, B + 0.18]]), 72) },
-      { kind: "solid", color: P.pump, shine: 50, env: 0.3,
-        geo: lathe(profile([[0, B + 0.18], [0.6, B + 0.18], { corner: [0.6, P.capTop - 0.3], rad: 0.18 }, [0, P.capTop - 0.3]]), 64) },
-      { kind: "glass",
-        geo: lathe(profile([[1.0, B + 0.18], { corner: [1.0, P.capTop], rad: 0.22 }, [0, P.capTop]]), 72) },
-      { kind: "label", geo: band(1.007, P.labelY0, P.labelY1) },
+        geo: lathe(profile([[0, 0], { corner: [0.97, 0], rad: 0.1 }, { corner: [1, 0.3], rad: 0.1 }, [1, B], [0.86, B + 0.04], [0, B + 0.04]]), 72) },
+      { kind: "solid", color: P.pump, shine: 50, env: 0.3,                     // wide inner sleeve
+        geo: lathe(profile([[0, B], [0.86, B], { corner: [0.86, P.sleeveTop], rad: 0.08 }, [0.58, P.sleeveTop], [0, P.sleeveTop]]), 64) },
+      { kind: "solid", color: P.pump, shine: 50, env: 0.3,                     // narrow actuator on top
+        geo: lathe(profile([[0, P.sleeveTop], [0.56, P.sleeveTop], { corner: [0.56, P.capTop - 0.22], rad: 0.12 }, [0, P.capTop - 0.22]]), 64) },
+      { kind: "glass", geo: lathe(profile([[1.0, B - 0.02], { corner: [1.0, P.capTop], rad: 0.16 }, [0, P.capTop]]), 72) },
+      { kind: "label", paint: c.paint, geo: band(1.006, P.labelY0, P.labelY1) },
+      { kind: "label", onGlass: true, paint: "pumpSticker", geo: band(1.012, P.stickerY0, P.stickerY1) },
     ] };
   }
-  const BUILD = { jar: (c) => jarModel(c.jar), tube: (c) => tubeModel(c.tube), pump: (c) => pumpModel(c.pump) };
+  const BUILD = { jar: jarModel, tube: tubeModel, pump: pumpModel };
 
   // ---------- GL plumbing ----------
   function compile(gl, type, src) {
@@ -365,53 +521,60 @@
              uv: mk(geo.uv, gl.ARRAY_BUFFER, Float32Array), idx: mk(geo.idx, gl.ELEMENT_ARRAY_BUFFER, Uint16Array), n: geo.idx.length };
   }
 
-  function mount(canvas, cfg) {
-    const gl = canvas.getContext("webgl", { antialias: true, premultipliedAlpha: false, alpha: true });
-    if (!gl) { const p = document.createElement("p"); p.textContent = "3D view isn't supported on this device."; canvas.replaceWith(p); return { stop() {} }; }
+  function mount(cv, cfg) {
+    const gl = cv.getContext("webgl", { antialias: true, premultipliedAlpha: false, alpha: true });
+    if (!gl) { const p = document.createElement("p"); p.textContent = "3D view isn't supported on this device."; cv.replaceWith(p); return { stop() {} }; }
     const prog = gl.createProgram();
     gl.attachShader(prog, compile(gl, gl.VERTEX_SHADER, VS)); gl.attachShader(prog, compile(gl, gl.FRAGMENT_SHADER, FS));
     gl.linkProgram(prog); gl.useProgram(prog);
     const A = (n) => gl.getAttribLocation(prog, n), U = (n) => gl.getUniformLocation(prog, n);
     const loc = { pos: A("aPos"), nor: A("aNor"), uv: A("aUv") };
-    const model = BUILD[cfg.type || "jar"](cfg);
+    const model = BUILD[cfg.type](cfg);
     const parts = model.parts.map((p) => Object.assign(p, { buf: upload(gl, p.geo) }));
+    const an = gl.getExtension("EXT_texture_filter_anisotropic");
+    let alive = true;
 
-    const tex = gl.createTexture();
-    function makeTexture() {
-      gl.bindTexture(gl.TEXTURE_2D, tex);
-      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, labelTexture(cfg));
-      gl.generateMipmap(gl.TEXTURE_2D);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-      const an = gl.getExtension("EXT_texture_filter_anisotropic");
-      if (an) gl.texParameterf(gl.TEXTURE_2D, an.TEXTURE_MAX_ANISOTROPY_EXT, 8);
+    function paintAll() {
+      parts.forEach((p) => {
+        if (!p.paint) return;
+        if (!p.tex) p.tex = gl.createTexture();
+        gl.bindTexture(gl.TEXTURE_2D, p.tex);
+        gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, PAINT[p.paint](cfg));
+        gl.generateMipmap(gl.TEXTURE_2D);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+        if (an) gl.texParameterf(gl.TEXTURE_2D, an.TEXTURE_MAX_ANISOTROPY_EXT, 8);
+      });
     }
-    makeTexture();
+    // paint the labels once the label fonts are ready (or after a short wait, whichever comes first)
+    let painted = false;
+    const paintOnce = () => { if (!painted && alive) { painted = true; paintAll(); } };
     if (document.fonts && document.fonts.load) {
-      Promise.all(['italic 600 40px "Cormorant Garamond"', '700 40px "Cormorant Garamond"', '500 20px "Nunito Sans"'].map((f) => document.fonts.load(f)))
-        .then(makeTexture).catch(() => {});
-    }
+      Promise.all(['48px "Pinyon Script"', '700 40px "Cinzel"', '48px "Parisienne"', '40px "Patrick Hand"', '500 20px "Nunito Sans"'].map((f) => document.fonts.load(f)))
+        .then(paintOnce, paintOnce);
+      setTimeout(paintOnce, 1500);
+    } else paintOnce();
 
-    // framing: fit the whole object comfortably
-    const extent = Math.max(model.height, 2.0);
-    const baseDist = 2.4 * extent + 0.9, minD = baseDist * 0.6, maxD = baseDist * 1.6;
-    let yaw = cfg.startYaw == null ? -0.55 : cfg.startYaw, pitch = model.height > 2 ? 0.16 : 0.32, dist = baseDist, vy = 0;
+    // framing + controls
+    const extent = Math.max(model.height, 2.0), baseDist = 2.4 * extent + 0.9, minD = baseDist * 0.6, maxD = baseDist * 1.6;
+    const minPitch = model.canSeeBottom ? -1.25 : -0.5;
+    let yaw = cfg.startYaw == null ? -0.5 : cfg.startYaw, pitch = cfg.startPitch != null ? cfg.startPitch : model.height > 2.5 ? 0.14 : 0.3, dist = baseDist, vy = 0;
     let lastInput = -1e9, dragging = false, lx = 0, ly = 0, pinchD = 0;
-    canvas.style.touchAction = "none";
+    cv.style.touchAction = "none";
     const ac = new AbortController(), opt = (o) => Object.assign({ signal: ac.signal }, o || {});
-    canvas.addEventListener("pointerdown", (e) => { dragging = true; lx = e.clientX; ly = e.clientY; canvas.setPointerCapture(e.pointerId); lastInput = performance.now(); }, opt());
-    canvas.addEventListener("pointermove", (e) => {
+    cv.addEventListener("pointerdown", (e) => { dragging = true; lx = e.clientX; ly = e.clientY; cv.setPointerCapture(e.pointerId); lastInput = performance.now(); }, opt());
+    cv.addEventListener("pointermove", (e) => {
       if (!dragging) return;
       const dx = e.clientX - lx, dy = e.clientY - ly; lx = e.clientX; ly = e.clientY;
-      yaw += dx * 0.01; pitch = Math.max(-0.5, Math.min(1.2, pitch + dy * 0.008)); vy = dx * 0.01; lastInput = performance.now();
+      yaw += dx * 0.01; pitch = Math.max(minPitch, Math.min(1.2, pitch + dy * 0.008)); vy = dx * 0.01; lastInput = performance.now();
     }, opt());
     const end = () => { dragging = false; lastInput = performance.now(); };
-    canvas.addEventListener("pointerup", end, opt()); canvas.addEventListener("pointercancel", end, opt());
-    canvas.addEventListener("wheel", (e) => { e.preventDefault(); dist = Math.max(minD, Math.min(maxD, dist * (1 + e.deltaY * 0.001))); lastInput = performance.now(); }, opt({ passive: false }));
-    canvas.addEventListener("touchstart", (e) => { if (e.touches.length === 2) pinchD = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY); }, opt({ passive: true }));
-    canvas.addEventListener("touchmove", (e) => {
+    cv.addEventListener("pointerup", end, opt()); cv.addEventListener("pointercancel", end, opt());
+    cv.addEventListener("wheel", (e) => { e.preventDefault(); dist = Math.max(minD, Math.min(maxD, dist * (1 + e.deltaY * 0.001))); lastInput = performance.now(); }, opt({ passive: false }));
+    cv.addEventListener("touchstart", (e) => { if (e.touches.length === 2) pinchD = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY); }, opt({ passive: true }));
+    cv.addEventListener("touchmove", (e) => {
       if (e.touches.length !== 2) return;
       const d = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
       if (pinchD) dist = Math.max(minD, Math.min(maxD, dist * pinchD / d));
@@ -430,88 +593,72 @@
       gl.uniform3fv(U("uColor"), part.color || [1, 1, 1]);
       gl.uniform3fv(U("uTint"), part.tint || [1, 1, 1]); gl.uniform1f(U("uGlassTint"), part.tintAmt || 0);
       gl.uniform1f(U("uMetal"), part.metal ? 1 : 0); gl.uniform1f(U("uShine"), part.shine || 40);
+      gl.uniform1f(U("uSatin"), part.satin || 0);
       gl.uniform1f(U("uEnv"), part.env == null ? 0.3 : part.env);
-      gl.uniform1f(U("uUseTex"), part.kind === "label" ? 1 : 0);
+      gl.uniform1f(U("uUseTex"), part.tex ? 1 : 0);
+      if (part.tex) { gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, part.tex); gl.uniform1i(U("uTex"), 0); }
       gl.uniform1f(U("uMode"), part.kind === "glass" ? 1 : part.kind === "shadow" ? 2 : 0);
       gl.drawElements(gl.TRIANGLES, b.n, gl.UNSIGNED_SHORT, 0);
     }
 
-    let last = performance.now(), alive = true;
+    let last = performance.now();
     function frame(now) {
       if (!alive) return;
       const dt = Math.min(0.05, (now - last) / 1000); last = now;
       if (!dragging) { vy *= 0.92; yaw += vy; if (now - lastInput > 2500) yaw += dt * 0.35; }
-      const dpr = Math.min(window.devicePixelRatio || 1, 2), w = canvas.clientWidth || 1, h = canvas.clientHeight || 1;
-      if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) { canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr); }
-      gl.viewport(0, 0, canvas.width, canvas.height);
+      const dpr = Math.min(window.devicePixelRatio || 1, 2), w = cv.clientWidth || 1, h = cv.clientHeight || 1;
+      if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+      gl.viewport(0, 0, cv.width, cv.height);
       gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
       gl.enable(gl.DEPTH_TEST); gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
       const proj = M.persp(0.55, w / h, 0.1, 100);
       const view = M.mul(M.trans(0, 0, -dist), M.mul(M.rotX(pitch), M.trans(0, -model.height / 2, 0)));
       const mdl = M.rotY(yaw);
-      gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tex); gl.uniform1i(U("uTex"), 0);
-      gl.depthMask(false); draw(parts[0], proj, view, mdl); gl.depthMask(true);
+      if (pitch > -0.05) { gl.depthMask(false); draw(parts[0], proj, view, mdl); gl.depthMask(true); }
       gl.disable(gl.CULL_FACE);
       parts.filter((p) => p.kind === "solid").forEach((p) => draw(p, proj, view, mdl));
-      parts.filter((p) => p.kind === "label").forEach((p) => draw(p, proj, view, mdl));
+      parts.filter((p) => p.kind === "label" && !p.onGlass).forEach((p) => draw(p, proj, view, mdl));
       gl.enable(gl.CULL_FACE); gl.cullFace(gl.BACK); gl.frontFace(gl.CW);
       gl.depthMask(false); parts.filter((p) => p.kind === "glass").forEach((p) => draw(p, proj, view, mdl)); gl.depthMask(true);
       gl.disable(gl.CULL_FACE);
-      if (cfg.type === "jar" || !cfg.type) parts.filter((p) => p.kind === "label").forEach((p) => draw(p, proj, view, mdl)); // jar labels sit on the glass
+      parts.filter((p) => p.kind === "label" && p.onGlass).forEach((p) => draw(p, proj, view, mdl));
       requestAnimationFrame(frame);
     }
     requestAnimationFrame(frame);
     return { stop() { alive = false; ac.abort(); const lose = gl.getExtension("WEBGL_lose_context"); if (lose) lose.loseContext(); } };
   }
 
-  // ---------- the products ----------
-  const INK = "#3d3a33";
+  // ---------- the products (proportions measured from the product photos) ----------
   window.PRODUCTS_3D = {
     "calendula-rose": {
-      type: "jar",
-      jar: { height: 0.66, lidH: 0.34, base: 0.1, labelY0: 0.12, labelY1: 0.55, fill: [0.97, 0.95, 0.88], lid: [1.0, 0.76, 0.36], lidMetal: true },
-      label: { start: 0.07, end: 0.93, logicalH: 300, paper: "#fbf7ec", ink: INK, texture: true,
-               brand: "Rene's Potions & Lotions", brandSize: 72, title: ["Calendula Rose & Vitamin E", "Facial & Body Moisturizer"], titleSize: 44,
-               flowers: ["rose", "calendula", "blossom", "leaf"], wash: ["rgba(240,170,180,.35)", "rgba(245,200,120,.3)", "rgba(170,200,160,.25)"] },
-      ingredients: "Organic rose water, organic extra virgin olive oil infused with calendula flowers, emulsifying wax, organic vitamin E oil, preservative (for freshness)",
+      type: "jar", paint: "calendula", bottom: true,
+      jar: { height: 1.0, lidH: 0.72, base: 0.18, labelY0: 0.22, labelY1: 0.86, fill: [0.97, 0.95, 0.88],
+             lid: [1.0, 0.77, 0.36], lidMetal: true, lidSatin: 0.55, lidRound: 0.05 },
+      ingredients: "Organic rose water, calendula flower infused organic extra virgin olive oil, emulsifying wax, organic vitamin E oil, preservative (for freshness)",
     },
     "lemon-aloe-honey": {
-      type: "jar",
-      jar: { height: 0.66, lidH: 0.34, base: 0.1, labelY0: 0.12, labelY1: 0.55, fill: [0.97, 0.96, 0.9], lid: [0.86, 0.88, 0.92], lidMetal: true },
-      label: { start: 0.07, end: 0.93, logicalH: 300, paper: "#fbf8ee", ink: INK, texture: true,
-               brand: "Rene's Potions & Lotions", brandSize: 72, title: ["Lemon Aloe Honey", "Facial & Body Moisturizer"], titleSize: 44,
-               flowers: ["lemon", "aloe", "honey", "blossom", "leaf"], wash: ["rgba(245,220,120,.35)", "rgba(170,205,150,.3)", "rgba(240,190,170,.22)"] },
+      type: "jar", paint: "lemon", bottom: true,
+      jar: { height: 1.0, lidH: 0.72, base: 0.18, labelY0: 0.22, labelY1: 0.86, fill: [0.97, 0.96, 0.9],
+             lid: [0.86, 0.88, 0.92], lidMetal: true, lidSatin: 0.3, lidRound: 0.05 },
       ingredients: "Freshly harvested aloe vera gel, sunflower seed oil, vegetable glycerin, raw unpasteurized manuka honey, organic lemon peel extract, organic vitamin E oil, emulsifying wax, preservative (for freshness)",
     },
     "tallow-balm": {
-      type: "jar", startYaw: -0.45,
-      jar: { height: 0.8, lidH: 0.4, base: 0.1, labelY0: 0.2, labelY1: 0.66, fill: [0.2, 0.1, 0.04],
-             lid: [0.05, 0.05, 0.055], lidMetal: false, lidShine: 120, lidEnv: 0.9, lidRound: 0.08,
-             glassTint: [0.45, 0.22, 0.06], glassTintAmt: 0.5 },
-      label: { panels: [[0.36, 0.64], [0.02, 0.2]], start: 0.36, end: 0.64, logicalH: 300, paper: "#d8c6a3", speck: "#5a4630", ink: "#2b2620",
-               texture: true, clusters: false, clear: 9999,
-               brand: "René's Potions & Lotions", brandSize: 44, brandY: 0.17, emblem: "cow", emblemY: 0.36, emblemSize: 0.9,
-               title: [{ t: "Tallow Moisturizing Balm", size: 64, italic: true, keepCase: true }], titleY: 0.6,
-               sub: "with Sunscreen Estimated 30", subSize: 38, ingredientsAt: [0.03, 0.19], ingSize: 22 },
+      type: "jar", paint: "tallow", startYaw: -0.4, labelH: 380,
+      jar: { height: 1.0, lidH: 0.66, base: 0.12, labelY0: 0.16, labelY1: 0.84, fill: [0.13, 0.065, 0.03],
+             lid: [0.035, 0.035, 0.04], lidMetal: false, lidShine: 140, lidEnv: 1.0, lidRound: 0.1,
+             glassTint: [0.32, 0.15, 0.05], glassTintAmt: 0.6 },
       ingredients: "Grass-fed beef tallow, organic virgin coconut oil, non-nano zinc oxide, carrot seed oil, organic red raspberry seed oil, beeswax, organic vitamin E oil",
     },
     "aloe-mint": {
-      type: "pump",
-      pump: { bodyTop: 5.0, capTop: 6.5, labelY0: 1.3, labelY1: 4.5, body: [0.97, 0.97, 0.96], collar: [0.9, 0.9, 0.9], pump: [0.98, 0.98, 0.98] },
-      label: { start: 0.18, end: 0.82, logicalH: 2080, canvasH: 2048, paper: "#ffffff", ink: "#3b3b3e", clusters: false, clear: 9999,
-               frame: { w: 1100, h: 0.94 }, emblem: "aloe", emblemY: 0.33, emblemSize: 270,
-               brand: "Rene's Potions & Lotions", brandSize: 118, brandY: 0.11,
-               title: [{ t: "ALOE MINT", size: 200 }, { t: "AFTER SUN LOTION", size: 112 }], titleY: 0.56,
-               ingredientsAt: [0.2, 0.34], ingY: 0.3, ingSize: 46 },
-      ingredients: "Distilled water, fresh homegrown aloe vera gel, sunflower seed oil infused with spearmint, emulsifying wax, peppermint essential oil, preservative (for freshness)",
+      type: "pump", paint: "pump",
+      pump: { bodyTop: 4.75, sleeveTop: 5.75, capTop: 7.2, labelY0: 0.45, labelY1: 4.45, stickerY0: 5.75, stickerY1: 6.55,
+              body: [0.97, 0.97, 0.96], pump: [0.98, 0.98, 0.98] },
+      ingredients: "Distilled water, fresh homegrown aloe vera gel, spearmint infused sunflower seed oil, emulsifying wax, peppermint essential oil, preservative (for freshness)",
     },
     "lip-moisturizer": {
-      type: "tube",
-      tube: { split: 4.4, capTop: 6.4, labelY0: 0.35, labelY1: 4.25, body: [0.98, 0.98, 0.97], cap: [0.98, 0.98, 0.97] },
-      label: { start: 0.0, end: 1.0, logicalH: 2550, canvasH: 2048, paper: "#fdf6f0", ink: "#2f3a55", pattern: true, clusters: false, clear: 420,
-               flowers: ["pinkflower", "sunflower", "bluebloom", "blueblob", "leaf"], wash: ["rgba(120,160,215,.3)", "rgba(245,170,180,.3)"],
-               vertical: true, oval: "rgba(150,185,230,.95)", ovalW: 1900, ovalH: 560,
-               brand: "Rene's Potions & Lotions", brandSize: 150, brandY: 0.455, title: ["Lip moisturizer"].map((t) => ({ t, size: 120, italic: true, keepCase: true })), titleY: 0.54 },
+      type: "tube", paint: "lip",
+      tube: { split: 5.3, capTop: 8.0, labelY0: 0.25, labelY1: 5.05, body: [0.97, 0.97, 0.95], cap: [0.97, 0.97, 0.95] },
+      ingredients: "Avocado oil, Aloe Vera in Grape seed oil, Beeswax, Mango butter, Carrot seed oil, Vitamin E oil",
     },
   };
   window.Viewer3D = { mount };
