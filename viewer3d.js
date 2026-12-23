@@ -480,7 +480,7 @@
         geo: lathe(profile([[0, 0], { corner: [R, 0], rad: 0.07 }, { corner: [R, H - 0.04], rad: 0.03 }, [0.95, H], [0.95, H + 0.04]]), 120) },
       { kind: "label", onGlass: true, paint: c.paint, geo: band(R + 0.006, J.labelY0, J.labelY1) },
     ];
-    if (c.bottom) parts.push({ kind: "label", onGlass: true, paint: "bottomSticker", geo: disc(0.74, -0.004, true) });
+    if (c.bottom) parts.push({ kind: "label", onGlass: true, belowOnly: true, paint: "bottomSticker", geo: disc(0.74, -0.004, true) });
     return { height: H + J.lidH, parts, canSeeBottom: !!c.bottom };
   }
   function tubeModel(c) {
@@ -624,7 +624,7 @@
       gl.enable(gl.CULL_FACE); gl.cullFace(gl.BACK); gl.frontFace(gl.CW);
       gl.depthMask(false); parts.filter((p) => p.kind === "glass").forEach((p) => draw(p, proj, view, mdl)); gl.depthMask(true);
       gl.disable(gl.CULL_FACE);
-      parts.filter((p) => p.kind === "label" && p.onGlass).forEach((p) => draw(p, proj, view, mdl));
+      parts.filter((p) => p.kind === "label" && p.onGlass && (!p.belowOnly || pitch < -0.02)).forEach((p) => draw(p, proj, view, mdl));
       requestAnimationFrame(frame);
     }
     requestAnimationFrame(frame);
@@ -635,13 +635,13 @@
   window.PRODUCTS_3D = {
     "calendula-rose": {
       type: "jar", paint: "calendula", bottom: true,
-      jar: { height: 1.0, lidH: 0.72, base: 0.18, labelY0: 0.23, labelY1: 0.83, fill: [1.0, 0.995, 0.985],
+      jar: { height: 1.0, lidH: 0.72, base: 0.05, labelY0: 0.23, labelY1: 0.83, fill: [1.0, 0.995, 0.985],
              lid: [1.0, 0.77, 0.36], lidMetal: true, lidSatin: 0.55, lidRound: 0.05 },
       ingredients: "Organic rose water, calendula flower infused organic extra virgin olive oil, emulsifying wax, organic vitamin E oil, preservative (for freshness)",
     },
     "lemon-aloe-honey": {
       type: "jar", paint: "lemon", bottom: true,
-      jar: { height: 1.0, lidH: 0.72, base: 0.18, labelY0: 0.23, labelY1: 0.83, fill: [1.0, 0.995, 0.985],
+      jar: { height: 1.0, lidH: 0.72, base: 0.05, labelY0: 0.23, labelY1: 0.83, fill: [1.0, 0.995, 0.985],
              lid: [0.86, 0.88, 0.92], lidMetal: true, lidSatin: 0.3, lidRound: 0.05 },
       ingredients: "Freshly harvested aloe vera gel, sunflower seed oil, vegetable glycerin, raw unpasteurized manuka honey, organic lemon peel extract, organic vitamin E oil, emulsifying wax, preservative (for freshness)",
     },
