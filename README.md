@@ -1,4 +1,4 @@
-# Rene's Potions & Lotions website
+# René’s Potions & Lotions website
 
 A simple, one-page product catalog. It shows the products only; there is no ordering or checkout.
 
