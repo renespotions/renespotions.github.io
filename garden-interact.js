@@ -3,7 +3,7 @@
 //   flowers  - shed a petal or two          leafy plants - drop a leaf and rustle
 //   lavender - scatters a few buds          lemons       - swing on their stalks
 //   aloe     - lets a dewdrop fall          grass        - shivers
-//   bees     - flutter away from the cursor
+//   bees     - flutter away from the cursor  crickets   - leap away with a chirp
 // Every so often a gentle breeze passes through a section: wind lines drift across,
 // plants lean one after another, and a few petals and leaves blow loose.
 (function () {
@@ -172,6 +172,7 @@
   function nextVariant(el) { el._sv = el._sv == null ? 0 : (el._sv + 1) % 3; return el._sv; }
 
   // ---------- hover / brush ----------
+  const crickets = new Set();                                    // the ones hopping about right now
   const plants = () => [...document.querySelectorAll(".garden.in-view .pl")];
   function hit(pl, x, y, pad) {
     const r = pl.querySelector("svg").getBoundingClientRect();
@@ -215,6 +216,8 @@
         setTimeout(() => { bee.style.translate = ""; bee._fleeing = false; }, 2000);
       }
     });
+
+    scareCrickets(px, py, 44);
   }
 
   function onMove(e) {
@@ -229,6 +232,7 @@
   const BURST = ["#ffffff", "#e8a032", "#e7a2ae", "#a493c4", "#b5764f"];
   document.addEventListener("click", (e) => {
     if (e.target.closest("a, button, .card, input, textarea")) return;
+    if (scareCrickets(e.clientX, e.clientY, 50)) return;                          // that tap was for a cricket
     const target = plants().find((pl) => hit(pl, e.clientX, e.clientY, 10));
     if (target) { (REACT[target.dataset.kind] || REACT.leafy)(target, true); sound(target.dataset.sound || target.dataset.kind, e.clientX, 1, nextVariant(target)); }
     else { sound("background", e.clientX, 0.7, nextVariant(document.body)); }
@@ -336,5 +340,121 @@
   }
   scheduleBird(true);
   window.gardenBird = flyBird;
+
+  // ---------- a few crickets hopping about (as rare as the bird) ----------
+  // They pop out of one plant, hop along the ground with little rests, and vanish into another plant.
+  // Two drawings share the picture: "ground" legs folded for sitting, "air" legs stretched for jumping.
+  const CRICKET_SVG = '<svg viewBox="0 0 64 46" aria-hidden="true">' +
+    '<g fill="none" stroke="#7c9646" stroke-width="1.5" stroke-linecap="round">' +              // wiggling antennae
+      '<g><animateTransform attributeName="transform" type="rotate" values="0 46 16;-10 46 16;4 46 16;0 46 16" dur="1.3s" repeatCount="indefinite"/>' +
+        '<path d="M45.5 16 Q45 6 36.5 4"/><circle cx="36" cy="4" r="1.7" fill="#93b357" stroke="none"/></g>' +
+      '<g><animateTransform attributeName="transform" type="rotate" values="0 50 15;9 50 15;-5 50 15;0 50 15" dur="1.1s" repeatCount="indefinite"/>' +
+        '<path d="M50 15.4 Q52.5 6 60 5.4"/><circle cx="60.4" cy="5.4" r="1.7" fill="#93b357" stroke="none"/></g></g>' +
+    '<g class="ground"><path d="M21.5 17.5 Q30 20 37 30 Q36 33 34 32 Q26 28 21.5 17.5 Z" fill="#86a34c"/>' +   // far back leg
+      '<path d="M21.5 17.5 L18 42.5 L22 44" fill="none" stroke="#6f8a3f" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></g>' +
+    '<g class="air"><path d="M34 31 Q22 29 13 32 Q22 37 35 36 Z" fill="#86a34c"/><path d="M13 32 L3 38" fill="none" stroke="#6f8a3f" stroke-width="1.8" stroke-linecap="round"/></g>' +
+    '<ellipse cx="30" cy="32" rx="17" ry="8.8" transform="rotate(-5 30 32)" fill="#aecb72"/>' +                 // body
+    '<ellipse cx="32" cy="36.4" rx="12" ry="4.2" fill="#e2ecbd"/>' +                                             // pale belly
+    '<path d="M13.2 33 Q17 22.5 33 22.6 Q39.5 24.5 38 30.5 Q26 28.4 13.2 33 Z" fill="#94b558"/>' +               // folded wings
+    '<path class="ground" d="M43 37.5 L45 44 M36.5 39.6 L36.5 44" fill="none" stroke="#6f8a3f" stroke-width="1.8" stroke-linecap="round"/>' +
+    '<path class="air" d="M43 36.5 L50 40 M38 39 L44 43" fill="none" stroke="#6f8a3f" stroke-width="1.8" stroke-linecap="round"/>' +
+    '<circle cx="47" cy="25" r="11" fill="#aecb72"/>' +                                                          // head
+    '<circle cx="50" cy="23.4" r="3.7" fill="#2c2a28"/><circle cx="51.3" cy="22" r="1.25" fill="#fff"/>' +       // eye + sparkle
+    '<ellipse cx="47.8" cy="30.2" rx="3" ry="1.9" fill="#f3a7a7" opacity=".9"/>' +                               // rosy cheek
+    '<path d="M52.6 28.8 Q54.2 30.8 56 28.9" fill="none" stroke="#5d7434" stroke-width="1.2" stroke-linecap="round"/>' +   // smile
+    '<g class="ground"><path d="M15 18 Q25 20 34.5 31 Q37.5 35.6 32.6 36.4 Q21 33 15 18 Z" fill="#9dbd61" stroke="#7c9646" stroke-width=".8"/>' +   // near back leg
+      '<path d="M15 18 L10 42.2 L14.5 44" fill="none" stroke="#6f8a3f" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></g>' +
+    '<g class="air"><path d="M9 37.5 Q21 32.8 33.4 33.8 Q38 36 34.4 38.8 Q21 42 9 37.5 Z" fill="#9dbd61" stroke="#7c9646" stroke-width=".8"/>' +
+      '<path d="M9 37.5 L-2 44" fill="none" stroke="#6f8a3f" stroke-width="2" stroke-linecap="round"/></g>' +
+    '</svg>';
+  const cricketVoice = {};
+  const play = (node, frames, opts) => new Promise((done) => { const a = node.animate(frames, opts); a.onfinish = a.oncancel = done; });
+
+  async function releaseCricket(gd, from, to, size, delay, lead) {
+    const W = gd.clientWidth, el = document.createElement("span");
+    el.className = "cricket"; el.style.width = size + "px";
+    el.innerHTML = `<span class="arc"><span class="turn"><span class="pose">${CRICKET_SVG}</span></span></span>`;
+    const arc = el.firstChild, turn = arc.firstChild, pose = turn.firstChild;   // el: along the ground, arc: up and down, turn: faces its way, pose: squash and tilt
+    const c = { pose, x: from.x, scared: -1e9, flee: 0, wake: null };
+    crickets.add(c);
+    const at = (x) => `translateX(${(x - size / 2).toFixed(1)}px)`;
+    const rest = (ms) => new Promise((done) => { c.wake = done; setTimeout(done, ms); });
+    async function hop(len, height) {
+      const start = c.x, T = 270 + height * 5;
+      turn.style.transform = `scaleX(${len < 0 ? -1 : 1})`;
+      await play(pose, [{ transform: "scale(1,1)" }, { transform: "scale(1.1,.8)" }], { duration: 110, easing: "ease-out" });   // crouch
+      c.x += len; el.classList.add("jump"); el.style.transform = at(c.x);
+      el.animate([{ transform: at(start) }, { transform: at(c.x) }], { duration: T });
+      arc.animate([{ transform: "translateY(0)", easing: "cubic-bezier(.2,.65,.45,1)" }, { transform: `translateY(${-height}px)`, easing: "cubic-bezier(.55,0,.8,.35)" }, { transform: "translateY(0)" }], { duration: T });
+      await play(pose, [{ transform: "scale(.95,1.08) rotate(-20deg)" }, { transform: "scale(1,1) rotate(-3deg)" }, { transform: "scale(.98,1.04) rotate(12deg)" }], { duration: T });
+      el.classList.remove("jump");
+      await play(pose, [{ transform: "scale(1.14,.78)" }, { transform: "scale(.97,1.05)" }, { transform: "scale(1,1)" }], { duration: 200, easing: "ease-out" });   // land
+    }
+
+    await rest(delay);
+    el.style.transform = at(c.x); turn.style.transform = `scaleX(${to.x < c.x ? -1 : 1})`;
+    gd.appendChild(el); rustle(from.pl, 4);
+    el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 250 });
+    const step = Math.max(50, Math.min(130, Math.abs(to.x - from.x) / 6)), lift = rand(24, 32) + step * 0.12;
+    for (let n = 0; n < 60; n++) {
+      const left = (c.flee ? (c.flee > 0 ? W + 70 : -70) : to.x) - c.x, way = Math.sign(left);
+      if (Math.abs(left) < 3) break;
+      if (c.flee) { await hop(way * Math.min(Math.abs(left), rand(120, 165)), rand(62, 86)); await rest(rand(30, 90)); continue; }
+      let len = Math.abs(left) < step * 1.4 ? left : way * step * rand(0.75, 1.2);
+      if (n && Math.abs(left) > step * 2 && Math.random() < 0.14) len = -way * step * 0.6;            // changes its mind for a moment
+      const crowded = () => [...crickets].some((o) => o !== c && Math.abs(o.x - c.x - len) < size);   // someone is already sitting there
+      for (let i = 0; i < 4 && len !== left && crowded(); i++) len = way * Math.min(Math.abs(left), step * rand(0.6, 1.7));
+      await hop(len, lift * rand(0.8, 1.25));
+      if (!c.flee && n === 1 && lead) sound("cricket", gd.getBoundingClientRect().left + c.x, 0.4, nextVariant(cricketVoice));
+      if (!c.flee) await rest(Math.random() < 0.25 ? rand(1100, 1900) : rand(200, 700));
+    }
+    if (!c.flee) rustle(to.pl, 4);
+    await play(el, [{ opacity: 1 }, { opacity: 0 }], { duration: 260, fill: "forwards" });
+    el.remove(); crickets.delete(c);
+  }
+  // Any cricket near this point leaps away and bounds off the edge of the section.
+  // Returns true if one was (or has just been) startled.
+  function scareCrickets(x, y, reach) {
+    const now = performance.now(); let any = false;
+    crickets.forEach((c) => {
+      if (now - c.scared < 900) { any = any || now - c.scared < 600; return; }
+      const r = c.pose.getBoundingClientRect(), cx = r.left + r.width / 2, dx = cx - x;
+      if (!r.width || Math.hypot(dx, r.top + r.height / 2 - y) > reach) return;                    // not out yet, or too far away
+      any = true; c.scared = now; c.flee = Math.sign(dx) || (Math.random() < 0.5 ? 1 : -1);
+      sound("cricket", cx, 1, nextVariant(cricketVoice));
+      if (c.wake) c.wake();
+    });
+    return any;
+  }
+  // Sends out two or three. Returns false if there is no patch of ground on screen right now.
+  function hopCrickets() {
+    const vh = window.innerHeight;
+    if (document.hidden || crickets.size) return false;
+    const grounds = [...document.querySelectorAll(".garden.in-view")].filter((gd) => {
+      const b = gd.getBoundingClientRect().bottom; return b > vh * 0.3 && b < vh + 6;
+    });
+    if (!grounds.length) return false;
+    const gd = pick(grounds), sr = gd.getBoundingClientRect(), W = sr.width;
+    const spots = [...gd.querySelectorAll(".pl-bottom")].map((pl) => {
+      const r = pl.getBoundingClientRect(); return { pl, x: Math.max(22, Math.min(W - 22, r.left + r.width / 2 - sr.left)) };
+    });
+    const route = () => {
+      const from = pick(spots), far = spots.filter((s) => Math.abs(s.x - from.x) > Math.min(90, W * 0.2)).sort((a, b) => Math.abs(a.x - from.x) - Math.abs(b.x - from.x));
+      return far.length ? [from, pick(far.slice(0, 2))] : null;
+    };
+    const first = route(); if (!first) return false;
+    const big = W < 700 ? 33 : 37;
+    for (let i = 0, n = Math.random() < 0.5 ? 2 : 3; i < n; i++) {
+      const [from, to] = i && Math.random() < 0.5 ? route() || first : first;      // the others follow the leader or go their own way
+      releaseCricket(gd, from, to, [big, big * 0.84, big * 0.72][i], i * rand(600, 1100), i === 0);
+    }
+    return true;
+  }
+  function scheduleCrickets(first) {
+    const go = () => (hopCrickets() ? scheduleCrickets(false) : setTimeout(go, 3000));   // no ground in view yet: look again shortly
+    setTimeout(go, first ? rand(30000, 55000) : rand(55000, 110000));
+  }
+  scheduleCrickets(true);
+  window.gardenCrickets = hopCrickets;
   window.gardenBreeze = () => document.querySelectorAll(".garden.in-view").forEach(breeze);
 })();

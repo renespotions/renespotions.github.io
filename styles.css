@@ -284,6 +284,14 @@ html:lang(zh-Hant) .card-body h3 { font-size: 1.4rem; }
 .plant { transition: rotate .9s cubic-bezier(.2,.8,.3,1); }
 .bee { transition: translate .7s cubic-bezier(.2,.8,.3,1); }
 
+/* crickets hopping from plant to plant (garden-interact.js); they sit behind the plants */
+.cricket { position: absolute; left: 0; bottom: 1px; z-index: -1; pointer-events: none; }
+.cricket span { display: block; }
+.cricket .pose { transform-origin: 50% 100%; }
+.cricket svg { width: 100%; height: auto; display: block; overflow: visible; }
+.cricket .air, .cricket.jump .ground { display: none; }
+.cricket.jump .air { display: inline; }
+
 /* bird flying past (garden-interact.js) */
 .flybird { position: absolute; left: 0; width: 44px; z-index: 2; pointer-events: none; }
 .flybird-inner { display: block; }

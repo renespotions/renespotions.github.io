@@ -272,6 +272,18 @@
       CALLS[v % CALLS.length](out, t + 0.2, rand(0.012, 0.018));
       for (let i = 0; i < 4; i++) puff(out, t + i * 0.13, 0.1, 500, 0.05, 1.2);
     },
+    cricket(out, t, k, v) {                   // a hopping cricket: a tiny "cri-cri"
+      const vol = 0.011 * (0.4 + 0.6 * k), pulse = (tt, f, a) => {
+        const o = ctx.createOscillator(), g = ctx.createGain();
+        o.type = "sine"; o.frequency.setValueAtTime(f, tt); o.frequency.linearRampToValueAtTime(f * 1.03, tt + 0.03);
+        g.gain.setValueAtTime(0, tt); g.gain.linearRampToValueAtTime(vol * a, tt + 0.009); g.gain.linearRampToValueAtTime(0, tt + 0.03);
+        o.connect(g); g.connect(out); o.start(tt); o.stop(tt + 0.04);
+      };
+      const cri = (tt, f, n, a) => { for (let i = 0; i < n; i++) pulse(tt + i * 0.034, f, a); };
+      if (v === 0) { cri(t, 4100, 3, 1); cri(t + 0.19, 4100, 3, 0.8); }                          // cri-cri
+      else if (v === 1) cri(t, 4400, 6, 0.9);                                                    // one longer trill
+      else { cri(t, 3900, 2, 1); cri(t + 0.14, 4100, 2, 0.9); cri(t + 0.28, 4300, 3, 0.8); }     // three quick ones, rising
+    },
   };
   const KIND_SFX = { leafy: "vine", flowers: "daisies", background: "chime" };   // fallbacks by reaction type
   // called by garden-interact.js; strength 0..1 (brushing past is softer than a tap)
@@ -279,7 +291,7 @@
     if (!on || !ctx) return;
     const name = SFX[kind] ? kind : (KIND_SFX[kind] || "vine"), fx = SFX[name];
     let out = panner(Math.max(-1, Math.min(1, pan || 0)));
-    if (name !== "chime") {                    // keep plant sounds warm and round
+    if (name !== "chime" && name !== "cricket") {   // keep plant sounds warm and round
       const soft = ctx.createBiquadFilter(); soft.type = "lowpass"; soft.frequency.value = 3500; soft.Q.value = 0.5;
       soft.connect(out); out = soft;
     }
