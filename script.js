@@ -18,7 +18,8 @@
 
   // Use the Chinese field when the page is in Chinese and the field exists.
   function field(p, key) {
-    return (lang === "zh" && p[key + "_zh"]) || p[key] || "";
+    const text = (lang === "zh" && p[key + "_zh"]) || p[key] || "";
+    return text.replace(/SPF (\d)/g, "SPF\u00a0$1").replace(/vitamin E oil/g, "vitamin\u00a0E\u00a0oil");   // keep these together on one line
   }
 
   function t(key) {
@@ -55,7 +56,7 @@
       return field(p, "category");
     };
     filters.innerHTML = ["All", ...cats]
-      .map((c) => `<button type="button" class="${c === currentCat ? "active" : ""}" data-cat="${escapeHTML(c)}">${escapeHTML(label(c))}</button>`)
+      .map((c) => `<button type="button" class="${c === currentCat ? "active" : ""}" aria-pressed="${c === currentCat}" data-cat="${escapeHTML(c)}">${escapeHTML(label(c))}</button>`)
       .join("");
   }
 
@@ -98,8 +99,18 @@
     renderProducts();
   });
 
+  // The Chinese fonts are big, so they are only downloaded when the page is shown in Chinese.
+  function loadChineseFonts() {
+    if (document.getElementById("zhFonts")) return;
+    const link = document.createElement("link");
+    link.id = "zhFonts"; link.rel = "stylesheet";
+    link.href = "https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@600&family=Noto+Sans+TC:wght@400;600&display=swap";
+    document.head.appendChild(link);
+  }
+
   function applyLang(newLang) {
     lang = newLang === "zh" ? "zh" : "en";
+    if (lang === "zh") loadChineseFonts();
     document.documentElement.lang = lang === "zh" ? "zh-Hant" : "en";
     document.title = t("title");
     document.getElementById("metaDesc").setAttribute("content", t("meta"));
@@ -128,7 +139,6 @@
   if (start !== "zh" && start !== "en") {
     try { start = localStorage.getItem("lang"); } catch (e) { start = null; }
   }
-  if (PRODUCTS.length <= 3) grid.classList.add("few");
   document.getElementById("year").textContent = new Date().getFullYear();
   applyLang(start === "zh" ? "zh" : "en");
 

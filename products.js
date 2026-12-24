@@ -63,7 +63,7 @@ const PRODUCTS = [
   {
     name: "Aloe Mint After Sun Lotion",
     category: "Sun Care",
-    image: "images/aloe-mint-after-sun.jpg",
+    image: "images/aloe-mint-after-sun-2.jpg",
     model3d: "aloe-mint",   // 3D model in viewer3d.js
     description:
       "A cool, soothing lotion for sun-kissed skin, made with fresh aloe from our garden and refreshing spearmint. Comes in a refillable airless pump bottle.",
@@ -78,7 +78,7 @@ const PRODUCTS = [
   {
     name: "Lip Moisturizer",
     category: "Lips",
-    image: "images/lip-moisturizer.jpg",
+    image: "images/lip-moisturizer-2.jpg",
     model3d: "lip-moisturizer",   // 3D model in viewer3d.js
     description:
       "A rich, silky balm that keeps lips soft and protected all day, made with aloe and a blend of nourishing plant oils and butters.",

@@ -16,6 +16,11 @@
   let px = -9999, py = -9999, pending = false;
 
   // ---------- falling bits ----------
+  // Petals, leaves and lemons fall inside this page-sized layer, which clips them at the page
+  // edges so they can never make a phone screen scroll sideways or the page grow taller.
+  const layer = document.createElement("div");
+  layer.className = "bits"; layer.setAttribute("aria-hidden", "true");
+  document.body.appendChild(layer);
   const SHAPES = {
     petal: (c) => `<svg viewBox="0 0 10 14"><ellipse cx="5" cy="7" rx="4.2" ry="6.4" fill="${c}" stroke="#3e4a35" stroke-opacity=".25" stroke-width=".6"/></svg>`,
     leaf: (c) => `<svg viewBox="0 0 20 20"><path d="M10 1Q19 9 10 19Q1 9 10 1Z" fill="${c}" stroke="#3e4a35" stroke-opacity=".4" stroke-width=".8"/><path d="M10 3L10 17" stroke="#3e4a35" stroke-width=".7" opacity=".5"/></svg>`,
@@ -31,7 +36,7 @@
     const [w, h] = SIZES[shape];
     el.style.cssText = `left:${x - w / 2}px;top:${y - h / 2}px;width:${w}px;height:${h}px`;
     el.innerHTML = SHAPES[shape](color);
-    document.body.appendChild(el);
+    layer.appendChild(el);
     const dist = opts.dist || rand(150, 260), wind = opts.wind || 0;
     const sway = shape === "drop" ? 0 : rand(14, 32), spin = shape === "drop" ? 0 : rand(-260, 260);
     const dur = opts.dur || (shape === "drop" ? rand(900, 1200) : rand(2400, 3600));
@@ -124,7 +129,7 @@
     el.className = "bit";
     el.style.cssText = `left:${r.left + window.scrollX}px;top:${r.top + window.scrollY}px;width:${r.width}px;height:${r.height}px`;
     el.innerHTML = '<svg viewBox="0 0 20 26"><ellipse cx="10" cy="13" rx="9" ry="12" fill="rgba(247,214,70,.95)" stroke="#c9a227" stroke-width="1"/><ellipse cx="7" cy="9" rx="2.2" ry="3.5" fill="#fff6c0" opacity=".7"/></svg>';
-    document.body.appendChild(el);
+    layer.appendChild(el);
     const dur = 900 + D * 1.1;
     el.animate([
       { transform: "translate(0,0) rotate(0deg)", offset: 0, easing: "cubic-bezier(.45,0,1,1)" },

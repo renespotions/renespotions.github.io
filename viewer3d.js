@@ -142,6 +142,8 @@
         col = mix(envc * 0.95, uTint, uGlassTint * 0.6) + vec3(spec) * 0.9;
         a = clamp(0.03 + uGlassTint * 0.4 + fres * 0.6 + spec * 0.55, 0.0, 0.92);
       }
+      float peak = max(col.r, max(col.g, col.b));   // very bright spots pale gently, keeping their own color
+      if (peak > 1.0) col = mix(col / peak, vec3(1.0), clamp((peak - 1.0) * 0.6, 0.0, 0.75));
       gl_FragColor = vec4(col, a);
     }`;
 
@@ -583,9 +585,12 @@
     } else paintOnce();
 
     // framing + controls
-    const extent = Math.max(model.height, 2.0), baseDist = 2.4 * extent + 0.9, minD = baseDist * 0.6, maxD = baseDist * 1.6;
+    const FOV = 0.55, extent = Math.max(model.height, 2.0), baseDist = 2.4 * extent + 0.9;
+    // on narrow (phone) screens the camera backs up until the full width fits, with a little room to spare
+    const fitDist = (aspect) => { const t = Math.tan(FOV / 2) * aspect * 0.86; return Math.max(baseDist, 1.03 * Math.sqrt(1 + 1 / (t * t))); };
+    const clampZoom = (z) => Math.max(0.6, Math.min(1.6, z));
     const minPitch = model.canSeeBottom ? -1.25 : -0.5;
-    let yaw = cfg.startYaw == null ? -0.5 : cfg.startYaw, pitch = cfg.startPitch != null ? cfg.startPitch : model.height > 2.5 ? 0.14 : 0.3, dist = baseDist, vy = 0;
+    let yaw = cfg.startYaw == null ? -0.5 : cfg.startYaw, pitch = cfg.startPitch != null ? cfg.startPitch : model.height > 2.5 ? 0.14 : 0.3, zoom = 1, vy = 0;
     let lastInput = -1e9, dragging = false, lx = 0, ly = 0, pinchD = 0;
     cv.style.touchAction = "none";
     const ac = new AbortController(), opt = (o) => Object.assign({ signal: ac.signal }, o || {});
@@ -597,12 +602,12 @@
     }, opt());
     const end = () => { dragging = false; lastInput = performance.now(); };
     cv.addEventListener("pointerup", end, opt()); cv.addEventListener("pointercancel", end, opt());
-    cv.addEventListener("wheel", (e) => { e.preventDefault(); dist = Math.max(minD, Math.min(maxD, dist * (1 + e.deltaY * 0.001))); lastInput = performance.now(); }, opt({ passive: false }));
+    cv.addEventListener("wheel", (e) => { e.preventDefault(); zoom = clampZoom(zoom * (1 + e.deltaY * 0.001)); lastInput = performance.now(); }, opt({ passive: false }));
     cv.addEventListener("touchstart", (e) => { if (e.touches.length === 2) pinchD = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY); }, opt({ passive: true }));
     cv.addEventListener("touchmove", (e) => {
       if (e.touches.length !== 2) return;
       const d = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
-      if (pinchD) dist = Math.max(minD, Math.min(maxD, dist * pinchD / d));
+      if (pinchD) zoom = clampZoom(zoom * pinchD / d);
       pinchD = d; dragging = false;
     }, opt({ passive: true }));
 
@@ -636,7 +641,7 @@
       gl.viewport(0, 0, cv.width, cv.height);
       gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
       gl.enable(gl.DEPTH_TEST); gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
-      const proj = M.persp(0.55, w / h, 0.1, 100);
+      const proj = M.persp(FOV, w / h, 0.1, 100), dist = fitDist(w / h) * zoom;
       const view = M.mul(M.trans(0, 0, -dist), M.mul(M.rotX(pitch), M.trans(0, -model.height / 2, 0)));
       const mdl = M.rotY(yaw);
       if (pitch > -0.05) { gl.depthMask(false); draw(parts[0], proj, view, mdl); gl.depthMask(true); }
